@@ -1,0 +1,18 @@
+flowchart TB
+  C["Клієнт<br/>(Swagger UI, curl, веб- або мобільний застосунок)"]
+  subgraph APP["Серверний застосунок (FastAPI)"]
+    direction TB
+    MW["Проміжні шари: UploadBodyLimitMiddleware (підрахунок байтів тіла),<br/>guard_and_harden (Content-Length, заголовок nosniff)"]
+    RT["Маршрути: auth.py (реєстрація, вхід)<br/>files.py (завантаження, список, скачування, видалення)"]
+    DEP["deps.py: поточний користувач (JWT), сесія БД"]
+    SV["Сервіси: validation.py (сигнатура, ім'я)<br/>images.py (Pillow: копії, мініатюри)<br/>storage.py (потокове читання, запис на диск)"]
+    MW --> RT
+    RT --> DEP
+    RT --> SV
+  end
+  DB[("SQLite<br/>users, files")]
+  FS[("Файлова система<br/>data/storage/‹user_id›/")]
+  C -- "HTTP, JSON, multipart/form-data" --> MW
+  DEP -- "SQLAlchemy ORM" --> DB
+  SV --> FS
+  SV -- "метадані" --> DB

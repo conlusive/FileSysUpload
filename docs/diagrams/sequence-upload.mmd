@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  participant C as Клієнт
+  participant MW as Middleware
+  participant R as Маршрут<br/>і залежності
+  participant S as storage
+  participant I as images
+  participant FS as Файлова<br/>система
+  participant DB as БД
+  C->>MW: POST /files + токен
+  Note over MW: Content-Length ≤ ліміту?<br/>байти тіла ≤ ліміту?
+  MW->>R: запит
+  R->>DB: перевірка токена, користувач
+  R->>S: ingest_upload(файл)
+  loop порціями по 1 МіБ
+    S->>FS: запис у тимчасовий файл
+    Note over S: SHA-256, розмір
+  end
+  Note over S: тип за сигнатурою
+  S->>I: process_image
+  I->>FS: копія та мініатюра
+  S->>FS: os.replace (атомарно)
+  S->>DB: INSERT, COMMIT
+  S-->>R: метадані
+  R-->>C: 201 Created + JSON

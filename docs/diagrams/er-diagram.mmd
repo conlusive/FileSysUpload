@@ -1,0 +1,27 @@
+erDiagram
+  direction LR
+  users ||--o{ files : "володіє"
+  users {
+    int id PK
+    varchar username UK
+    varchar password_hash
+    datetime created_at
+  }
+  files {
+    varchar id PK
+    int owner_id FK
+    varchar original_name
+    varchar content_type
+    varchar kind
+    bigint size_bytes
+    varchar sha256
+    int width
+    int height
+    varchar stored_name
+    varchar optimized_name
+    bigint optimized_size
+    varchar thumbnail_name
+    bigint thumbnail_size
+    varchar variant_mime
+    datetime created_at
+  }
