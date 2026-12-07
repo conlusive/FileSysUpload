@@ -1,0 +1,14 @@
+sequenceDiagram
+  autonumber
+  participant C as Клієнт
+  participant S as Сервер
+  participant DB as База даних
+  C->>S: POST /auth/login (логін, пароль)
+  S->>DB: знайти користувача
+  DB-->>S: запис із хешем пароля
+  Note over S: перевірка пароля (scrypt)
+  S-->>C: 200 OK, JWT (sub, iat, exp)
+  C->>S: GET /files + Authorization: Bearer JWT
+  Note over S: перевірка підпису і строку дії
+  S->>DB: знайти користувача за sub
+  S-->>C: 200 OK, дані

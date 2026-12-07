@@ -1,0 +1,13 @@
+flowchart LR
+  subgraph CL["Клієнтський пристрій"]
+    B["Браузер (Swagger UI),<br/>curl або інший HTTP-клієнт"]
+  end
+  subgraph SRV["Сервер (Linux, Python 3.13)"]
+    direction TB
+    U["Процес Uvicorn<br/>застосунок FastAPI"]
+    D[("data/app.db<br/>SQLite")]
+    F[("data/storage/<br/>файли користувачів")]
+    U --> D
+    U --> F
+  end
+  B -- "HTTP :8000<br/>JSON, multipart/form-data" --> U

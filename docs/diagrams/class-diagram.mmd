@@ -1,0 +1,65 @@
+classDiagram
+  direction TB
+  class UploadService["storage.py"] {
+    +ingest_upload()
+  }
+  class FileStorage {
+    +root
+    +tmp_dir
+    +owner_dir()
+    +path_of()
+    +remove()
+  }
+  class User {
+    +id
+    +username
+    +password_hash
+    +created_at
+  }
+  class StoredFile {
+    +id
+    +original_name
+    +content_type
+    +size_bytes
+    +sha256
+    +stored_name
+    +optimized_name
+    +thumbnail_name
+  }
+  class Settings {
+    +secret_key
+    +max_upload_bytes
+    +max_image_pixels
+    +chunk_size
+    +from_env()
+  }
+  class FileType {
+    +mime
+    +extensions
+    +kind
+  }
+  class ImageResult {
+    +width
+    +height
+    +optimized_name
+    +optimized_size
+    +thumbnail_name
+    +thumbnail_size
+    +variant_mime
+  }
+  class UploadRejected {
+    +status_code
+    +detail
+  }
+  class UploadBodyLimitMiddleware {
+    +max_body_bytes
+    +max_file_bytes
+  }
+  User "1" --> "0..*" StoredFile : володіє
+  UploadService ..> FileStorage : записує файли
+  UploadService ..> StoredFile : створює
+  UploadService ..> Settings : ліміти
+  UploadService ..> FileType : sniff_type
+  UploadService ..> ImageResult : process_image
+  UploadService ..> UploadRejected : помилки
+  UploadBodyLimitMiddleware ..> UploadRejected : 413
