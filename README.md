@@ -15,9 +15,24 @@ Written in Python with FastAPI. It provides a REST API for authenticated users: 
 - metadata in the database: name, type, size, SHA-256, image dimensions, owner, date;
 - file listing with pagination, type filter and name search; download (original / optimized / thumbnail); deletion;
 - every user sees only their own files (other users' files return 404);
+- a web interface at `/app/` (plain HTML, CSS and JavaScript, no build step): sign-in, drag-and-drop upload
+  with progress, file table with thumbnails, search and filters, a details panel with all variants;
 - interactive Swagger UI documentation at `/docs`.
 
 ## Screenshots
+
+The web interface (`/app/`): uploaded files with thumbnails; the two red rows are a file whose content
+does not match its extension (415) and a file over the size limit, rejected before upload:
+
+![File list in the web interface](docs/images/ui-list-light.png)
+
+The details panel: each variant's bar is proportional to its size in bytes:
+
+![Details panel with image variants](docs/images/ui-panel-light.png)
+
+More screenshots: [sign-in](docs/images/ui-login.png), [dark theme](docs/images/ui-panel-dark.png),
+[search and filter](docs/images/ui-filter.png), [delete confirmation](docs/images/ui-delete-confirm.png),
+[narrow screen](docs/images/ui-mobile.png).
 
 Interactive API documentation (Swagger UI, `/docs`):
 
@@ -63,7 +78,8 @@ pip install -r requirements.txt
 uvicorn app.asgi:app --reload
 ```
 
-Open <http://127.0.0.1:8000/docs>: register (`POST /auth/register`), click **Authorize**,
+Open <http://127.0.0.1:8000/app/> for the web interface (the root `/` redirects there).
+To try the API directly, open <http://127.0.0.1:8000/docs>: register (`POST /auth/register`), click **Authorize**,
 enter your username and password, then upload a file via `POST /files`.
 
 Command-line demo scenario (the server must be running):
@@ -80,7 +96,7 @@ pip install -r requirements-dev.txt
 pytest --cov=app --cov-report=term-missing
 ```
 
-The suite has 95 tests (19 for authentication, 46 for files, 30 unit tests) and covers 97 % of the code
+The suite has 101 tests (19 for authentication, 46 for files, 6 for serving the web interface, 30 unit tests) and covers 97 % of the code
 (branch coverage included). The tests create a fresh application with its own SQLite database and storage
 directory, so they do not depend on each other. A sample run:
 
@@ -129,6 +145,7 @@ app/
   security.py      scrypt and JWT
   deps.py          FastAPI dependencies
   errors.py        exceptions
+  web/             web interface: index.html, style.css, app.js
   routers/         auth.py, files.py
   services/        validation.py, images.py, storage.py
 tests/             automated tests (pytest)
