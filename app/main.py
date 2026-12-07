@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.config import Settings
@@ -18,6 +20,7 @@ from app.services.storage import FileStorage
 logger = logging.getLogger("app")
 
 MULTIPART_OVERHEAD = 64 * 1024  # запас на межі multipart і службові поля
+WEB_DIR = Path(__file__).parent / "web"  # статичний вебінтерфейс (HTML, CSS, JS)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -66,12 +69,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return response
 
     @app.get("/health", tags=["service"])
-    def health() -> dict[str, str]:
-        """Перевірка працездатності сервісу."""
-        return {"status": "ok", "version": __version__}
+    def health() -> dict[str, str | int]:
+        """Перевірка працездатності сервісу; ліміт розміру потрібен вебінтерфейсу для підказки."""
+        return {"status": "ok", "version": __version__, "max_upload_bytes": settings.max_upload_bytes}
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        return RedirectResponse("/app/")
 
     app.include_router(auth.router)
     app.include_router(files.router)
+    # Вебінтерфейс віддає той самий сервер, тому окремий CORS не потрібен.
+    app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app
 
 

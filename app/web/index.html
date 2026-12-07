@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Файлове сховище</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h5l1.5 2H14v8H2z' fill='%231F6B52'/%3E%3C/svg%3E">
+</head>
+<body>
+  <!-- Вхід і реєстрація -->
+  <main id="auth-view" class="auth" hidden>
+    <section class="auth-panel" aria-labelledby="auth-title">
+      <h1 id="auth-title">Файлове сховище</h1>
+      <p class="auth-lead">Завантажуйте зображення та PDF. Сервер перевіряє вміст кожного файлу, а для зображень готує оптимізовану копію і мініатюру.</p>
+
+      <div class="tabs" role="group" aria-label="Режим">
+        <button type="button" id="tab-login" aria-pressed="true" data-mode="login">Вхід</button>
+        <button type="button" id="tab-register" aria-pressed="false" data-mode="register">Реєстрація</button>
+      </div>
+
+      <form id="auth-form" novalidate>
+        <label for="username">Логін</label>
+        <input id="username" name="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]+" spellcheck="false">
+        <p class="field-hint" id="username-hint" hidden>3–32 символи: латинські літери, цифри, «_», «.», «-».</p>
+
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128">
+        <p class="field-hint" id="password-hint" hidden>Щонайменше 8 символів.</p>
+
+        <p class="form-error" id="auth-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary" id="auth-submit">Увійти</button>
+      </form>
+      <p class="auth-foot">Для перевірки API напряму є <a href="/docs">інтерактивна документація</a>.</p>
+    </section>
+  </main>
+
+  <!-- Робочий екран -->
+  <div id="app-view" hidden>
+    <header class="topbar">
+      <a class="brand" href="/app/">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h5l1.5 2H14v8H2z"/></svg>
+        Файлове сховище
+      </a>
+      <nav class="topbar-nav">
+        <a href="/docs" target="_blank" rel="noopener">Документація API</a>
+        <span class="user" id="user-name"></span>
+        <button type="button" class="btn btn-quiet" id="logout">Вийти</button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <section class="dropzone" id="dropzone" aria-label="Завантаження файлів">
+        <input type="file" id="file-input" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" class="visually-hidden">
+        <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v4h16v-4"/></svg>
+        <div>
+          <p class="dropzone-title">Перетягніть файли сюди або <label for="file-input" class="link-button">виберіть на диску</label></p>
+          <p class="dropzone-note" id="limits-note">JPEG, PNG, GIF, WebP або PDF.</p>
+        </div>
+      </section>
+
+      <ul class="queue" id="queue" aria-label="Черга завантажень"></ul>
+      <p class="visually-hidden" id="upload-status" role="status"></p>
+
+      <div class="toolbar">
+        <div class="search">
+          <label for="search" class="visually-hidden">Пошук за назвою</label>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
+          <input id="search" type="search" placeholder="Пошук за назвою" maxlength="100" autocomplete="off">
+        </div>
+        <div class="segmented" role="group" aria-label="Тип файлів">
+          <button type="button" aria-pressed="true" data-kind="">Усі</button>
+          <button type="button" aria-pressed="false" data-kind="image">Зображення</button>
+          <button type="button" aria-pressed="false" data-kind="document">Документи</button>
+        </div>
+        <p class="count" id="count" aria-live="polite"></p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="files">
+          <thead>
+            <tr>
+              <th scope="col" class="col-thumb"><span class="visually-hidden">Мініатюра</span></th>
+              <th scope="col">Назва</th>
+              <th scope="col" class="col-type">Тип</th>
+              <th scope="col" class="col-num">Розмір</th>
+              <th scope="col" class="col-num col-dims">Пікселі</th>
+              <th scope="col" class="col-date">Додано</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden></div>
+        <p class="form-error list-error" id="list-error" role="alert" hidden></p>
+      </div>
+
+      <nav class="pager" id="pager" aria-label="Сторінки" hidden>
+        <button type="button" class="btn btn-quiet" id="prev">Попередні</button>
+        <span id="page-info"></span>
+        <button type="button" class="btn btn-quiet" id="next">Наступні</button>
+      </nav>
+    </main>
+
+    <!-- Деталі файлу -->
+    <aside class="panel" id="panel" aria-labelledby="panel-title" hidden>
+      <div class="panel-head">
+        <h2 id="panel-title"></h2>
+        <button type="button" class="btn btn-icon" id="panel-close" aria-label="Закрити панель">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
+        </button>
+      </div>
+      <div class="panel-body">
+        <figure class="preview" id="preview"></figure>
+
+        <section id="variants-block" aria-labelledby="variants-title">
+          <h3 id="variants-title">Варіанти</h3>
+          <ul class="variants" id="variants"></ul>
+        </section>
+
+        <section aria-labelledby="meta-title">
+          <h3 id="meta-title">Відомості</h3>
+          <dl class="meta" id="meta"></dl>
+        </section>
+
+        <div class="danger-zone" id="danger-zone">
+          <button type="button" class="btn btn-danger-quiet" id="delete">Видалити файл</button>
+          <div class="confirm" id="confirm" hidden>
+            <p>Файл і всі його варіанти буде видалено без можливості відновлення.</p>
+            <button type="button" class="btn btn-danger" id="confirm-delete">Видалити назавжди</button>
+            <button type="button" class="btn btn-quiet" id="cancel-delete">Скасувати</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <p class="toast" id="toast" role="status" hidden></p>
+  <script src="app.js" defer></script>
+</body>
+</html>
