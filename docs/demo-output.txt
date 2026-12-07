@@ -1,0 +1,38 @@
+
+=== Перевірка працездатності
+GET /health -> 200
+{'status': 'ok', 'version': '1.0.0'}
+
+=== Реєстрація
+POST /auth/register -> 201
+{'id': 1, 'username': 'demo_a4c820', 'created_at': '2026-12-07T19:06:11.463387Z'}
+
+=== Вхід (JWT)
+POST /auth/login -> 200
+{'access_token': 'eyJhbGciOiJIUzI1NiIs…', 'token_type': 'bearer', 'expires_in': 3600}
+
+=== Завантаження зображення
+POST /files -> 201
+{'id': 'ca037cc80f1e43998880d28215688c7f', 'original_name': 'holiday.jpg', 'content_type': 'image/jpeg', 'kind': 'image', 'size_bytes': 178191, 'sha256': 'd00bc724f047…', 'width': 3000, 'height': 2000, 'optimized_size': 27079, 'thumbnail_size': 1940, 'created_at': '2026-12-07T19:06:11.927403Z', 'download_url': '/files/ca037cc80f1e43998880d28215688c7f/download', 'thumbnail_url': '/files/ca037cc80f1e43998880d28215688c7f/download?variant=thumbnail'}
+
+=== Скачування (original): 200, 178191 байтів, 3000x2000
+
+=== Скачування (optimized): 200, 27079 байтів, 1600x1067
+
+=== Скачування (thumbnail): 200, 1940 байтів, 256x171
+
+=== Підроблений файл (текст із розширенням .png)
+POST /files -> 415
+{'detail': 'Unsupported or unrecognized file type. Allowed: JPEG, PNG, GIF, WebP, PDF.'}
+
+=== Список файлів
+GET /files -> 200
+{'items': [{'id': 'ca037cc80f1e43998880d28215688c7f', 'original_name': 'holiday.jpg', 'content_type': 'image/jpeg', 'kind': 'image', 'size_bytes': 178191, 'sha256': 'd00bc724f047…', 'width': 3000, 'height': 2000, 'optimized_size': 27079, 'thumbnail_size': 1940, 'created_at': '2026-12-07T19:06:11.927403Z', 'download_url': '/files/ca037cc80f1e43998880d28215688c7f/download', 'thumbnail_url': '/files/ca037cc80f1e43998880d28215688c7f/download?variant=thumbnail'}], 'total': 1, 'limit': 5, 'offset': 0}
+
+=== Видалення
+DELETE /files/ca037cc80f1e43998880d28215688c7f -> 204
+[, 0 bytes]
+
+=== Повторне отримання після видалення
+GET /files/ca037cc80f1e43998880d28215688c7f -> 404
+{'detail': 'File not found.'}
