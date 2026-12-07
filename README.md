@@ -1,4 +1,4 @@
-# File Upload Service 
+# File Upload Service
 
 A server application for **uploading and processing files** (coursework project).
 Written in Python with FastAPI. It provides a REST API for authenticated users: it accepts files
@@ -16,6 +16,41 @@ Written in Python with FastAPI. It provides a REST API for authenticated users: 
 - file listing with pagination, type filter and name search; download (original / optimized / thumbnail); deletion;
 - every user sees only their own files (other users' files return 404);
 - interactive Swagger UI documentation at `/docs`.
+
+## Screenshots
+
+Interactive API documentation (Swagger UI, `/docs`):
+
+![Swagger UI overview](docs/images/swagger-overview.png)
+
+Uploading a 2400×1600 photo through `POST /files` and the server response (`201 Created`):
+
+![Upload response in Swagger UI](docs/images/swagger-upload.png)
+
+The original, the optimized copy and the thumbnail produced by the server:
+
+![Original, optimized copy and thumbnail](docs/images/image-variants.png)
+
+The full output of the command-line demo scenario is in [`docs/demo-output.txt`](docs/demo-output.txt).
+
+## Architecture
+
+The application is split into layers: routers, dependencies, services (validation, image processing, storage)
+and the persistence layer (SQLite and the file system). Two middleware components limit the request size
+before the body reaches the handler.
+
+![Architecture](docs/images/architecture.png)
+
+More diagrams (Mermaid sources are in [`docs/diagrams`](docs/diagrams)):
+
+| Diagram | Image |
+|---|---|
+| Class diagram | [`docs/images/class-diagram.png`](docs/images/class-diagram.png) |
+| Deployment diagram | [`docs/images/deployment.png`](docs/images/deployment.png) |
+| `POST /files` sequence | [`docs/images/sequence-upload.png`](docs/images/sequence-upload.png) |
+| JWT authentication sequence | [`docs/images/sequence-jwt.png`](docs/images/sequence-jwt.png) |
+| Upload validation flow | [`docs/images/validation-flow.png`](docs/images/validation-flow.png) |
+| Database (ER) diagram | [`docs/images/er-diagram.png`](docs/images/er-diagram.png) |
 
 ## Quick start
 
@@ -42,8 +77,14 @@ python scripts/demo.py
 
 ```bash
 pip install -r requirements-dev.txt
-pytest --cov=app
+pytest --cov=app --cov-report=term-missing
 ```
+
+The suite has 95 tests (19 for authentication, 46 for files, 30 unit tests) and covers 97 % of the code
+(branch coverage included). The tests create a fresh application with its own SQLite database and storage
+directory, so they do not depend on each other. A sample run:
+
+![pytest with coverage](docs/images/pytest-coverage.png)
 
 ## Configuration
 
@@ -91,8 +132,22 @@ app/
   routers/         auth.py, files.py
   services/        validation.py, images.py, storage.py
 tests/             automated tests (pytest)
-scripts/demo.py    demo client
+scripts/           demo.py (demo client), benchmark.py (timings)
+docs/              diagrams (Mermaid sources and images), screenshots, demo output
 ```
+
+## Documentation
+
+- Interactive API documentation: `/docs` (Swagger UI), machine-readable schema: `/openapi.json`.
+- Every module, class and function has a docstring (in Ukrainian).
+- Architecture diagrams: [`docs/images`](docs/images), Mermaid sources: [`docs/diagrams`](docs/diagrams).
+- Scripts: `scripts/demo.py` (end-to-end scenario) and `scripts/benchmark.py` (upload timings).
+
+## Commit conventions
+
+The history of the `main` branch is linear. Each commit is one logical change with a short imperative
+summary, for example `Harden scrypt parameters to OWASP-recommended values`. Documentation changes,
+security fixes and new features are kept in separate commits. Run `git log --oneline` to see the history.
 
 ## Limitations
 
