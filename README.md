@@ -26,7 +26,8 @@ does not match its extension (415) and a file over the size limit, rejected befo
 
 ![File list in the web interface](docs/images/ui-list-light.png)
 
-The details panel: each variant's bar is proportional to its size in bytes:
+The details panel: each variant's bar is proportional to its size in bytes. The optimized copy of this
+7.3 MB photo is 348 KB, the thumbnail 13 KB:
 
 ![Details panel with image variants](docs/images/ui-panel-light.png)
 
@@ -34,17 +35,18 @@ More screenshots: [sign-in](docs/images/ui-login.png), [dark theme](docs/images/
 [search and filter](docs/images/ui-filter.png), [delete confirmation](docs/images/ui-delete-confirm.png),
 [narrow screen](docs/images/ui-mobile.png).
 
+All screenshots were taken from the running application. The photos of Lviv University used in them come from
+Wikimedia Commons under CC BY-SA 4.0: [main building](https://commons.wikimedia.org/wiki/File:Main_building_of_Lviv_University,_Ukraine_(by_Pudelek).jpg)
+by Pudelek, [entrance](https://commons.wikimedia.org/wiki/File:Main_building_of_Lviv_University._Door_(02).jpg) by Aeou,
+[façade](https://commons.wikimedia.org/wiki/File:Ukraine-Lviv-University.jpg) by Alex Zelenko.
+
 Interactive API documentation (Swagger UI, `/docs`):
 
 ![Swagger UI overview](docs/images/swagger-overview.png)
 
-Uploading a 2400×1600 photo through `POST /files` and the server response (`201 Created`):
+Uploading a 3182×2122 photo (7.3 MB) through `POST /files` and the server response (`201 Created`):
 
 ![Upload response in Swagger UI](docs/images/swagger-upload.png)
-
-The original, the optimized copy and the thumbnail produced by the server:
-
-![Original, optimized copy and thumbnail](docs/images/image-variants.png)
 
 The full output of the command-line demo scenario is in [`docs/demo-output.txt`](docs/demo-output.txt).
 
@@ -98,9 +100,9 @@ pytest --cov=app --cov-report=term-missing
 
 The suite has 101 tests (19 for authentication, 46 for files, 6 for serving the web interface, 30 unit tests) and covers 97 % of the code
 (branch coverage included). The tests create a fresh application with its own SQLite database and storage
-directory, so they do not depend on each other. A sample run:
+directory, so they do not depend on each other. The HTML report from `pytest --cov=app --cov-report=html`:
 
-![pytest with coverage](docs/images/pytest-coverage.png)
+![Coverage report](docs/images/coverage-report.png)
 
 ## Configuration
 
