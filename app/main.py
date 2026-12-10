@@ -6,15 +6,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.config import Settings
-from app.database import Base, make_engine, make_session_factory
+from app.database import Base, make_engine, make_session_factory, upgrade_schema
 from app.errors import too_large
 from app.middleware import UploadBodyLimitMiddleware
-from app.routers import auth, files, public
+from app.routers import albums, auth, files, public
 from app.services.storage import FileStorage
 
 logger = logging.getLogger("app")
@@ -31,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     engine = make_engine(settings.database_url)
     Base.metadata.create_all(engine)
+    upgrade_schema(engine)
     storage = FileStorage(settings.storage_dir)
 
     @asynccontextmanager
@@ -71,7 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/health", tags=["service"])
     def health() -> dict[str, str | int]:
         """Перевірка працездатності сервісу; ліміт розміру потрібен вебінтерфейсу для підказки."""
-        return {"status": "ok", "version": __version__, "max_upload_bytes": settings.max_upload_bytes}
+        return {"status": "ok", "version": __version__, "max_upload_bytes": settings.max_upload_bytes,
+                "trash_retention_days": settings.trash_retention_days}
 
     @app.get("/", include_in_schema=False)
     def root() -> RedirectResponse:
@@ -79,7 +81,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(files.router)
+    app.include_router(albums.router)
     app.include_router(public.router)
+
+    @app.get("/s/{token}", include_in_schema=False)
+    def album_page(token: str) -> FileResponse:
+        """Сторінка галереї: це та сама статична сторінка для будь-якого токена, дані вона бере з /public/albums."""
+        return FileResponse(WEB_DIR / "share.html", headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
     # Вебінтерфейс віддає той самий сервер, тому окремий CORS не потрібен.
     app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app

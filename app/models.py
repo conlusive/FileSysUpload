@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import TypeDecorator
 
@@ -63,6 +63,31 @@ class StoredFile(Base):
     thumbnail_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
     thumbnail_size: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     variant_mime: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    favorite: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)   # не NULL, якщо файл у кошику
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     owner: Mapped[User] = relationship(back_populates="files")
+
+
+class Album(Base):
+    """Альбом: набір файлів власника з одним тимчасовим публічним посиланням."""
+
+    __tablename__ = "albums"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(100))
+    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)   # секретна частина посилання
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class AlbumFile(Base):
+    """Зв'язок «багато до багатьох» між альбомами та файлами; position задає порядок показу."""
+
+    __tablename__ = "album_files"
+
+    album_id: Mapped[int] = mapped_column(ForeignKey("albums.id", ondelete="CASCADE"), primary_key=True)
+    file_id: Mapped[str] = mapped_column(ForeignKey("files.id", ondelete="CASCADE"), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)

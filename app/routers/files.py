@@ -1,21 +1,22 @@
 """Ендпоінти керування файлами: завантаження, список, метадані, скачування, видалення."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import PurePath
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Response, UploadFile, status
-from fastapi.responses import FileResponse
-from sqlalchemy import case, func, select
+from fastapi.responses import FileResponse, StreamingResponse
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.deps import get_current_user, get_db, get_settings, get_storage
 from app.models import StoredFile, User
-from app.schemas import FileList, FileOut, ShareOut, StatsOut
-from app.security import create_share_token
+from app.schemas import ArchiveIn, BulkIn, BulkOut, FileList, FileOut, FileUpdate, StatsOut
+from app.services.archive import attachment_header, build_zip, iter_and_close
 from app.services.storage import FileStorage, ingest_upload
+from app.services.trash import delete_records, purge_expired
 
 router = APIRouter(prefix="/files", tags=["files"])
 
@@ -34,12 +35,21 @@ def variant_info(record: StoredFile, variant: str) -> tuple[str, str, str]:
     return name, media_type, f"{PurePath(record.original_name).stem}_{variant}{PurePath(name).suffix}"
 
 
-def _get_owned(db: Session, user: User, file_id: str) -> StoredFile:
-    """Повертає файл власника; чужі й неіснуючі файли однаково дають 404 (не розкриваємо існування)."""
+def _get_owned(db: Session, user: User, file_id: str, include_trashed: bool = False) -> StoredFile:
+    """Повертає файл власника; чужі, неіснуючі й (за замовчуванням) вилучені до кошика файли дають 404."""
     record = db.get(StoredFile, file_id)
-    if record is None or record.owner_id != user.id:
+    if record is None or record.owner_id != user.id or (record.deleted_at is not None and not include_trashed):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found.")
     return record
+
+
+def owned_records(db: Session, user: User, ids: list[str]) -> list[StoredFile]:
+    """Файли власника (не з кошика) у порядку ids; якщо хоч одного немає, відповідь 404."""
+    rows = {r.id: r for r in db.scalars(select(StoredFile).where(
+        StoredFile.id.in_(ids), StoredFile.owner_id == user.id, StoredFile.deleted_at.is_(None)))}
+    if len(rows) != len(ids):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found.")
+    return [rows[i] for i in ids]
 
 
 @router.post("", response_model=FileOut, status_code=status.HTTP_201_CREATED)
@@ -60,11 +70,19 @@ def list_files(
     offset: int = Query(0, ge=0),
     kind: Literal["image", "document"] | None = None,
     q: str | None = Query(None, min_length=1, max_length=100, description="Пошук за частиною імені"),
+    favorite: bool | None = Query(None, description="true: лише вибрані"),
+    trashed: bool = Query(False, description="true: показати вміст кошика"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    storage: FileStorage = Depends(get_storage),
+    settings: Settings = Depends(get_settings),
 ) -> FileList:
-    """Список власних файлів (нові першими) з пагінацією та фільтрами."""
-    conditions = [StoredFile.owner_id == user.id]
+    """Список власних файлів (нові першими) з пагінацією та фільтрами; trashed=true показує кошик."""
+    purge_expired(db, storage, settings.trash_retention_days, owner_id=user.id)
+    conditions = [StoredFile.owner_id == user.id,
+                  StoredFile.deleted_at.is_not(None) if trashed else StoredFile.deleted_at.is_(None)]
+    if favorite is not None:
+        conditions.append(StoredFile.favorite == favorite)
     if kind:
         conditions.append(StoredFile.kind == kind)
     if q:
@@ -73,7 +91,7 @@ def list_files(
     rows = db.scalars(
         select(StoredFile)
         .where(*conditions)
-        .order_by(StoredFile.created_at.desc(), StoredFile.id)
+        .order_by((StoredFile.deleted_at if trashed else StoredFile.created_at).desc(), StoredFile.id)
         .limit(limit)
         .offset(offset)
     ).all()
@@ -82,24 +100,72 @@ def list_files(
 
 @router.get("/stats", response_model=StatsOut)
 def storage_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> StatsOut:
-    """Зведення за власним сховищем: кількість, обсяг і виграш від оптимізації зображень."""
+    """Зведення за власним сховищем: кількість, обсяг, виграш від оптимізації; кошик рахується окремо."""
+    live = StoredFile.deleted_at.is_(None)
     saved = case((StoredFile.optimized_size < StoredFile.size_bytes, StoredFile.size_bytes - StoredFile.optimized_size), else_=0)
     row = db.execute(
         select(
             func.count(),
             func.coalesce(func.sum(case((StoredFile.kind == "image", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((StoredFile.favorite.is_(True), 1), else_=0)), 0),
             func.coalesce(func.sum(StoredFile.size_bytes), 0),
             func.coalesce(func.sum(saved), 0),
-        ).where(StoredFile.owner_id == user.id)
+        ).where(StoredFile.owner_id == user.id, live)
     ).one()
-    total, images, size_total, saved_bytes = (int(v) for v in row)
-    return StatsOut(files_total=total, images=images, documents=total - images, size_total=size_total, saved_bytes=saved_bytes)
+    total, images, favorites, size_total, saved_bytes = (int(v) for v in row)
+    trash_count, trash_bytes = db.execute(
+        select(func.count(), func.coalesce(func.sum(StoredFile.size_bytes), 0))
+        .where(StoredFile.owner_id == user.id, ~live)
+    ).one()
+    return StatsOut(files_total=total, images=images, documents=total - images, favorites=favorites,
+                    size_total=size_total, saved_bytes=saved_bytes,
+                    trashed_files=int(trash_count), trashed_bytes=int(trash_bytes))
+
+
+@router.post("/bulk", response_model=BulkOut)
+def bulk_action(body: BulkIn, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+                storage: FileStorage = Depends(get_storage)) -> BulkOut:
+    """Масова дія над власними файлами: у кошик, відновити, видалити назавжди, додати до вибраного чи прибрати.
+
+    Чужі й неіснуючі ідентифікатори мовчки пропускаються, а відповідь містить кількість змінених файлів.
+    """
+    own = select(StoredFile).where(StoredFile.id.in_(body.ids), StoredFile.owner_id == user.id)
+    if body.action == "delete":
+        return BulkOut(affected=delete_records(db, storage, list(db.scalars(own))))
+    values, condition = {
+        "trash": ({"deleted_at": datetime.now(timezone.utc)}, StoredFile.deleted_at.is_(None)),
+        "restore": ({"deleted_at": None}, StoredFile.deleted_at.is_not(None)),
+        "favorite": ({"favorite": True}, StoredFile.deleted_at.is_(None)),
+        "unfavorite": ({"favorite": False}, StoredFile.deleted_at.is_(None)),
+    }[body.action]
+    result = db.execute(update(StoredFile).where(StoredFile.id.in_(body.ids), StoredFile.owner_id == user.id, condition).values(**values))
+    db.commit()
+    return BulkOut(affected=result.rowcount)
+
+
+@router.post("/archive")
+def download_archive(body: ArchiveIn, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+                    storage: FileStorage = Depends(get_storage)) -> StreamingResponse:
+    """Віддає оригінали вибраних файлів одним ZIP-архівом."""
+    records = owned_records(db, user, body.ids)
+    return StreamingResponse(iter_and_close(build_zip(records, storage)), media_type="application/zip",
+                             headers=attachment_header("files.zip"))
 
 
 @router.get("/{file_id}", response_model=FileOut)
 def get_file_info(file_id: str = FileId, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> StoredFile:
-    """Метадані одного файлу."""
-    return _get_owned(db, user, file_id)
+    """Метадані одного файлу (файл у кошику теж доступний власнику)."""
+    return _get_owned(db, user, file_id, include_trashed=True)
+
+
+@router.patch("/{file_id}", response_model=FileOut)
+def update_file(body: FileUpdate, file_id: str = FileId, user: User = Depends(get_current_user),
+                db: Session = Depends(get_db)) -> StoredFile:
+    """Додає файл до вибраного або прибирає його звідти."""
+    record = _get_owned(db, user, file_id)
+    record.favorite = body.favorite
+    db.commit()
+    return record
 
 
 @router.get("/{file_id}/download")
@@ -111,28 +177,13 @@ def download_file(
     storage: FileStorage = Depends(get_storage),
 ) -> FileResponse:
     """Віддає файл (оригінал, оптимізовану копію або мініатюру) як вкладення."""
-    record = _get_owned(db, user, file_id)
+    record = _get_owned(db, user, file_id, include_trashed=True)
     name, media_type, download_name = variant_info(record, variant)
     path = storage.path_of(record.owner_id, name)
     if not path.is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File content is missing on the server.")
     return FileResponse(path, media_type=media_type, filename=download_name,
                         headers={"Cache-Control": "private, max-age=0"})
-
-
-@router.post("/{file_id}/share", response_model=ShareOut)
-def share_file(
-    file_id: str = FileId,
-    expires_in: int = Query(3600, ge=60, le=7 * 24 * 3600, description="Час життя посилання, секунд (1 хв – 7 діб)"),
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-    settings: Settings = Depends(get_settings),
-) -> ShareOut:
-    """Створює тимчасове публічне посилання на файл; посилання перестає діяти після видалення файлу."""
-    record = _get_owned(db, user, file_id)
-    now = datetime.now(timezone.utc)
-    token = create_share_token(record.id, settings, expires_in, now)
-    return ShareOut(url=f"/public/{token}", expires_at=now + timedelta(seconds=expires_in), expires_in=expires_in)
 
 
 @router.delete("/{file_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -142,11 +193,7 @@ def delete_file(
     db: Session = Depends(get_db),
     storage: FileStorage = Depends(get_storage),
 ) -> Response:
-    """Видаляє запис у БД і всі пов'язані файли на диску."""
-    record = _get_owned(db, user, file_id)
-    names = [n for n in (record.stored_name, record.optimized_name, record.thumbnail_name) if n]
-    paths = [storage.path_of(record.owner_id, n) for n in names]
-    db.delete(record)
-    db.commit()
-    storage.remove(*paths)
+    """Остаточно видаляє запис у БД і всі пов'язані файли на диску (файл у кошику теж)."""
+    record = _get_owned(db, user, file_id, include_trashed=True)
+    delete_records(db, storage, [record])
     return Response(status_code=status.HTTP_204_NO_CONTENT)
