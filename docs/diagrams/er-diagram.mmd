@@ -1,6 +1,9 @@
 erDiagram
   direction LR
   users ||--o{ files : "володіє"
+  users ||--o{ albums : "створює"
+  albums ||--o{ album_files : "містить"
+  files ||--o{ album_files : "входить до"
   users {
     int id PK
     varchar username UK
@@ -23,5 +26,20 @@ erDiagram
     varchar thumbnail_name
     bigint thumbnail_size
     varchar variant_mime
+    boolean favorite
+    datetime deleted_at
     datetime created_at
+  }
+  albums {
+    int id PK
+    int owner_id FK
+    varchar title
+    varchar token UK
+    datetime created_at
+    datetime expires_at
+  }
+  album_files {
+    int album_id PK,FK
+    varchar file_id PK,FK
+    int position
   }
