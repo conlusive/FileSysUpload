@@ -6,16 +6,35 @@
   <title>Файлове сховище</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h5l1.5 2H14v8H2z' fill='%231F6B52'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232563eb'/%3E%3Cpath d='M4 11l2.5-3 2 2 1.5-2L12 11z' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
+  <!-- Значки: один спрайт, далі посилання через <use> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v4h16v-4"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-album" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3L15 13.5l5 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4.5h4V7m-7 0 .8 12h8.4L17 7M10 11v5m4-5v5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+  </svg>
+
   <!-- Вхід і реєстрація -->
   <main id="auth-view" class="auth" hidden>
     <section class="auth-panel" aria-labelledby="auth-title">
+      <div class="logo-mark" aria-hidden="true"><svg><use href="#i-album"/></svg></div>
       <h1 id="auth-title">Файлове сховище</h1>
-      <p class="auth-lead">Завантажуйте зображення та PDF. Сервер перевіряє вміст кожного файлу, а для зображень готує оптимізовану копію і мініатюру.</p>
+      <p class="auth-lead">Завантажуйте зображення та PDF, діліться альбомами за посиланням. Сервер перевіряє вміст кожного файлу, а для зображень готує оптимізовану копію й мініатюру.</p>
 
       <div class="tabs" role="group" aria-label="Режим">
         <button type="button" id="tab-login" aria-pressed="true" data-mode="login">Вхід</button>
@@ -42,108 +61,133 @@
   <div id="app-view" hidden>
     <header class="topbar">
       <a class="brand" href="/app/">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h5l1.5 2H14v8H2z"/></svg>
-        Файлове сховище
+        <span class="brand-mark" aria-hidden="true"><svg><use href="#i-album"/></svg></span>
+        Сховище
       </a>
+      <div class="search">
+        <label for="search" class="visually-hidden">Пошук за назвою</label>
+        <svg aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="Пошук за назвою" maxlength="100" autocomplete="off">
+      </div>
       <nav class="topbar-nav">
-        <a href="/docs" target="_blank" rel="noopener">Документація API</a>
+        <a href="/docs" target="_blank" rel="noopener">API</a>
         <span class="user" id="user-name"></span>
         <button type="button" class="btn btn-quiet" id="logout">Вийти</button>
       </nav>
     </header>
 
-    <main class="workspace">
-      <section class="dropzone" id="dropzone" aria-label="Завантаження файлів">
+    <div class="shell">
+      <aside class="sidebar">
         <input type="file" id="file-input" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" class="visually-hidden">
-        <svg class="dropzone-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v4h16v-4"/></svg>
-        <div>
-          <p class="dropzone-title">Перетягніть файли сюди або <label for="file-input" class="link-button">виберіть на диску</label></p>
-          <p class="dropzone-note" id="limits-note">JPEG, PNG, GIF, WebP або PDF.</p>
+        <button type="button" class="btn btn-primary btn-block" id="upload-btn">
+          <svg aria-hidden="true"><use href="#i-upload"/></svg> Завантажити
+        </button>
+        <p class="limits" id="limits-note">JPEG, PNG, GIF, WebP або PDF.</p>
+
+        <nav class="nav" id="nav" aria-label="Розділи">
+          <button type="button" data-view="files" aria-current="page"><svg aria-hidden="true"><use href="#i-files"/></svg>Усі файли<span class="nav-count" id="count-files"></span></button>
+          <button type="button" data-view="favorites"><svg aria-hidden="true"><use href="#i-star"/></svg>Вибране<span class="nav-count" id="count-favorites"></span></button>
+          <button type="button" data-view="albums"><svg aria-hidden="true"><use href="#i-album"/></svg>Альбоми<span class="nav-count" id="count-albums"></span></button>
+          <button type="button" data-view="trash"><svg aria-hidden="true"><use href="#i-trash"/></svg>Кошик<span class="nav-count" id="count-trash"></span></button>
+        </nav>
+
+        <section class="storage" id="stats" aria-label="Статистика сховища" hidden>
+          <h2>Сховище</h2>
+          <dl>
+            <div><dt>Файлів</dt><dd id="stat-files">0</dd></div>
+            <div><dt>Зайнято</dt><dd id="stat-size">0 Б</dd></div>
+            <div><dt>Заощаджено оптимізацією</dt><dd id="stat-saved">0 Б</dd></div>
+          </dl>
+        </section>
+      </aside>
+
+      <main class="content">
+        <div class="drop-overlay" id="dropzone" hidden><div><svg aria-hidden="true"><use href="#i-upload"/></svg>Відпустіть, щоб завантажити</div></div>
+        <ul class="queue" id="queue" aria-label="Черга завантажень"></ul>
+        <p class="visually-hidden" id="upload-status" role="status"></p>
+
+        <div class="head">
+          <div>
+            <h1 id="view-title">Усі файли</h1>
+            <p class="count" id="count" aria-live="polite"></p>
+          </div>
+          <div class="head-tools" id="head-tools">
+            <div class="segmented" role="group" aria-label="Тип файлів" id="kind">
+              <button type="button" aria-pressed="true" data-kind="">Усі</button>
+              <button type="button" aria-pressed="false" data-kind="image">Зображення</button>
+              <button type="button" aria-pressed="false" data-kind="document">Документи</button>
+            </div>
+            <div class="segmented segmented-icons" role="group" aria-label="Вигляд" id="layout">
+              <button type="button" aria-pressed="true" data-layout="grid" aria-label="Плитки" title="Плитки"><svg aria-hidden="true"><use href="#i-grid"/></svg></button>
+              <button type="button" aria-pressed="false" data-layout="list" aria-label="Список" title="Список"><svg aria-hidden="true"><use href="#i-list"/></svg></button>
+            </div>
+          </div>
         </div>
-      </section>
+        <p class="notice" id="trash-note" hidden></p>
 
-      <ul class="queue" id="queue" aria-label="Черга завантажень"></ul>
-      <p class="visually-hidden" id="upload-status" role="status"></p>
+        <section id="files-view">
+          <ul class="grid" id="grid"></ul>
+          <div class="table-wrap" id="list-wrap" hidden>
+            <table class="files">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-check"><span class="visually-hidden">Вибір</span></th>
+                  <th scope="col" class="col-thumb"><span class="visually-hidden">Мініатюра</span></th>
+                  <th scope="col">Назва</th>
+                  <th scope="col" class="col-type">Тип</th>
+                  <th scope="col" class="col-num">Розмір</th>
+                  <th scope="col" class="col-num col-dims">Пікселі</th>
+                  <th scope="col" class="col-date">Додано</th>
+                  <th scope="col" class="col-star"><span class="visually-hidden">Вибране</span></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="empty" hidden></div>
+          <p class="form-error list-error" id="list-error" role="alert" hidden></p>
+          <nav class="pager" id="pager" aria-label="Сторінки" hidden>
+            <button type="button" class="btn btn-quiet" id="prev">Попередні</button>
+            <span id="page-info"></span>
+            <button type="button" class="btn btn-quiet" id="next">Наступні</button>
+          </nav>
+        </section>
 
-      <section class="stats" id="stats" aria-label="Статистика сховища" hidden>
-        <div class="stat"><span class="stat-value" id="stat-files">0</span><span class="stat-label">файлів</span><span class="stat-note" id="stat-kinds"></span></div>
-        <div class="stat"><span class="stat-value" id="stat-size">0 Б</span><span class="stat-label">зайнято місця</span></div>
-        <div class="stat"><span class="stat-value" id="stat-saved">0 Б</span><span class="stat-label">заощаджено оптимізацією</span></div>
-      </section>
+        <section id="albums-view" hidden>
+          <ul class="albums" id="albums"></ul>
+          <div class="empty" id="albums-empty" hidden></div>
+        </section>
+      </main>
+    </div>
 
-      <div class="toolbar">
-        <div class="search">
-          <label for="search" class="visually-hidden">Пошук за назвою</label>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg>
-          <input id="search" type="search" placeholder="Пошук за назвою" maxlength="100" autocomplete="off">
-        </div>
-        <div class="segmented" role="group" aria-label="Тип файлів">
-          <button type="button" aria-pressed="true" data-kind="">Усі</button>
-          <button type="button" aria-pressed="false" data-kind="image">Зображення</button>
-          <button type="button" aria-pressed="false" data-kind="document">Документи</button>
-        </div>
-        <p class="count" id="count" aria-live="polite"></p>
-      </div>
-
-      <div class="table-wrap">
-        <table class="files">
-          <thead>
-            <tr>
-              <th scope="col" class="col-thumb"><span class="visually-hidden">Мініатюра</span></th>
-              <th scope="col">Назва</th>
-              <th scope="col" class="col-type">Тип</th>
-              <th scope="col" class="col-num">Розмір</th>
-              <th scope="col" class="col-num col-dims">Пікселі</th>
-              <th scope="col" class="col-date">Додано</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-        <div class="empty" id="empty" hidden></div>
-        <p class="form-error list-error" id="list-error" role="alert" hidden></p>
-      </div>
-
-      <nav class="pager" id="pager" aria-label="Сторінки" hidden>
-        <button type="button" class="btn btn-quiet" id="prev">Попередні</button>
-        <span id="page-info"></span>
-        <button type="button" class="btn btn-quiet" id="next">Наступні</button>
-      </nav>
-    </main>
+    <!-- Панель дій над вибраними файлами -->
+    <div class="selection" id="selection" role="region" aria-label="Дії над вибраними файлами" hidden>
+      <span class="selection-count" id="sel-count"></span>
+      <button type="button" class="btn btn-sel" id="sel-album"><svg aria-hidden="true"><use href="#i-album"/></svg>Альбом</button>
+      <button type="button" class="btn btn-sel" id="sel-zip"><svg aria-hidden="true"><use href="#i-download"/></svg>ZIP</button>
+      <button type="button" class="btn btn-sel" id="sel-fav"><svg aria-hidden="true"><use href="#i-star"/></svg>У вибране</button>
+      <button type="button" class="btn btn-sel" id="sel-trash"><svg aria-hidden="true"><use href="#i-trash"/></svg>У кошик</button>
+      <button type="button" class="btn btn-sel" id="sel-restore" hidden><svg aria-hidden="true"><use href="#i-restore"/></svg>Відновити</button>
+      <button type="button" class="btn btn-sel btn-sel-danger" id="sel-delete" hidden><svg aria-hidden="true"><use href="#i-trash"/></svg>Видалити назавжди</button>
+      <button type="button" class="btn btn-icon btn-sel" id="sel-clear" aria-label="Скасувати вибір"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
 
     <!-- Деталі файлу -->
     <aside class="panel" id="panel" aria-labelledby="panel-title" hidden>
       <div class="panel-head">
         <h2 id="panel-title"></h2>
-        <button type="button" class="btn btn-icon" id="panel-close" aria-label="Закрити панель">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
-        </button>
+        <button type="button" class="btn btn-icon" id="panel-close" aria-label="Закрити панель"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
       <div class="panel-body">
         <figure class="preview" id="preview"></figure>
+        <div class="panel-actions" id="panel-actions">
+          <button type="button" class="btn btn-quiet" id="fav-toggle" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"/></svg><span>У вибране</span></button>
+          <button type="button" class="btn btn-quiet" id="panel-album"><svg aria-hidden="true"><use href="#i-album"/></svg>Створити альбом</button>
+        </div>
 
         <section id="variants-block" aria-labelledby="variants-title">
           <h3 id="variants-title">Варіанти</h3>
           <ul class="variants" id="variants"></ul>
-        </section>
-
-        <section id="share-block" aria-labelledby="share-title">
-          <h3 id="share-title">Публічне посилання</h3>
-          <p class="share-hint">Будь-хто з посиланням зможе відкрити файл без входу. Після видалення файлу посилання перестає діяти.</p>
-          <div class="share-form">
-            <label for="share-ttl" class="visually-hidden">Термін дії посилання</label>
-            <select id="share-ttl">
-              <option value="3600">1 година</option>
-              <option value="86400">24 години</option>
-              <option value="604800">7 діб</option>
-            </select>
-            <button type="button" class="btn btn-quiet" id="share-create">Створити</button>
-          </div>
-          <div class="share-result" id="share-result" hidden>
-            <label for="share-url" class="visually-hidden">Посилання</label>
-            <input id="share-url" type="text" readonly>
-            <button type="button" class="btn btn-quiet" id="share-copy">Копіювати</button>
-            <p class="share-until" id="share-until"></p>
-          </div>
         </section>
 
         <section aria-labelledby="meta-title">
@@ -152,7 +196,8 @@
         </section>
 
         <div class="danger-zone" id="danger-zone">
-          <button type="button" class="btn btn-danger-quiet" id="delete">Видалити файл</button>
+          <button type="button" class="btn btn-danger-quiet" id="delete"><svg aria-hidden="true"><use href="#i-trash"/></svg><span id="delete-label">У кошик</span></button>
+          <button type="button" class="btn btn-quiet" id="restore" hidden><svg aria-hidden="true"><use href="#i-restore"/></svg>Відновити</button>
           <div class="confirm" id="confirm" hidden>
             <p>Файл і всі його варіанти буде видалено без можливості відновлення.</p>
             <button type="button" class="btn btn-danger" id="confirm-delete">Видалити назавжди</button>
@@ -161,6 +206,40 @@
         </div>
       </div>
     </aside>
+
+    <!-- Створення альбому -->
+    <dialog id="album-dialog" aria-labelledby="album-dialog-title">
+      <form method="dialog" id="album-form" novalidate>
+        <h2 id="album-dialog-title">Новий альбом</h2>
+        <p class="dialog-lead" id="album-lead"></p>
+        <div class="album-preview" id="album-preview" aria-hidden="true"></div>
+        <div id="album-fields">
+          <label for="album-title">Назва</label>
+          <input id="album-title" maxlength="100" autocomplete="off">
+          <label for="album-ttl">Посилання діє</label>
+          <select id="album-ttl">
+            <option value="3600">1 годину</option>
+            <option value="86400">1 добу</option>
+            <option value="604800" selected>7 діб</option>
+            <option value="2592000">30 діб</option>
+          </select>
+          <p class="form-error" id="album-error" role="alert" hidden></p>
+        </div>
+        <div class="album-result" id="album-result" hidden>
+          <label for="album-url">Посилання на альбом</label>
+          <div class="copy-row">
+            <input id="album-url" readonly>
+            <button type="button" class="btn btn-quiet" id="album-copy"><svg aria-hidden="true"><use href="#i-copy"/></svg>Копіювати</button>
+          </div>
+          <p class="dialog-lead" id="album-until"></p>
+        </div>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-quiet" id="album-cancel">Скасувати</button>
+          <button type="submit" class="btn btn-primary" id="album-create">Створити посилання</button>
+          <a class="btn btn-primary" id="album-open" target="_blank" rel="noopener" hidden>Відкрити альбом</a>
+        </div>
+      </form>
+    </dialog>
   </div>
 
   <p class="toast" id="toast" role="status" hidden></p>
