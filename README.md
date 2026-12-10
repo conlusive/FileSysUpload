@@ -15,8 +15,11 @@ Written in Python with FastAPI. It provides a REST API for authenticated users: 
 - metadata in the database: name, type, size, SHA-256, image dimensions, owner, date;
 - file listing with pagination, type filter and name search; download (original / optimized / thumbnail); deletion;
 - every user sees only their own files (other users' files return 404);
+- **temporary public links**: the owner can share one file for 1 hour, 24 hours or 7 days; the link is a signed token
+  (not guessable, not usable for the API, stops working after expiry or deletion) and needs no sign-in;
+- **storage statistics**: number of files, space used and how much the optimized copies saved;
 - a web interface at `/app/` (plain HTML, CSS and JavaScript, no build step): sign-in, drag-and-drop upload
-  with progress, file table with thumbnails, search and filters, a details panel with all variants;
+  with progress, file table with thumbnails, search and filters, a details panel with all variants, a public link generator and a statistics block;
 - interactive Swagger UI documentation at `/docs`.
 
 ## Screenshots
@@ -31,7 +34,11 @@ The details panel: each variant's bar is proportional to its size in bytes. The 
 
 ![Details panel with image variants](docs/images/ui-panel-light.png)
 
-More screenshots: [sign-in](docs/images/ui-login.png), [dark theme](docs/images/ui-panel-dark.png),
+The public link section of the panel and the statistics cards above the table (dark theme):
+
+![Public link and statistics](docs/images/ui-share-dark.png)
+
+More screenshots: [public link, light theme](docs/images/ui-share-light.png), [sign-in](docs/images/ui-login.png), [dark theme](docs/images/ui-panel-dark.png),
 [search and filter](docs/images/ui-filter.png), [delete confirmation](docs/images/ui-delete-confirm.png),
 [narrow screen](docs/images/ui-mobile.png).
 
@@ -98,7 +105,7 @@ pip install -r requirements-dev.txt
 pytest --cov=app --cov-report=term-missing
 ```
 
-The suite has 101 tests (19 for authentication, 46 for files, 6 for serving the web interface, 30 unit tests) and covers 97 % of the code
+The suite has 132 tests (19 for authentication, 46 for files, 31 for public links and statistics, 6 for serving the web interface, 30 unit tests) and covers 98 % of the code
 (branch coverage included). The tests create a fresh application with its own SQLite database and storage
 directory, so they do not depend on each other. The HTML report from `pytest --cov=app --cov-report=html`:
 
@@ -131,6 +138,9 @@ Settings are read from environment variables (see `.env.example`).
 | `GET /files` | list: `limit`, `offset`, `kind`, `q` |
 | `GET /files/{id}` | file metadata |
 | `GET /files/{id}/download?variant=original\|optimized\|thumbnail` | download |
+| `GET /files/stats` | storage statistics: files, images, documents, total size, bytes saved by optimization |
+| `POST /files/{id}/share?expires_in=3600` | create a public link (60 s to 7 days) |
+| `GET /public/{token}?variant=...` | open a shared file without authentication |
 | `DELETE /files/{id}` | delete |
 
 ## Project structure
@@ -148,7 +158,7 @@ app/
   deps.py          FastAPI dependencies
   errors.py        exceptions
   web/             web interface: index.html, style.css, app.js
-  routers/         auth.py, files.py
+  routers/         auth.py, files.py, public.py
   services/        validation.py, images.py, storage.py
 tests/             automated tests (pytest)
 scripts/           demo.py (demo client), benchmark.py (timings)

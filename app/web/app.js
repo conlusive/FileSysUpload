@@ -196,7 +196,7 @@ async function enterApp() {
   $("auth-view").hidden = true;
   $("app-view").hidden = false;
   state.offset = 0;
-  await loadList();
+  await Promise.all([loadList(), loadStats()]);
 }
 
 // ---------- Список файлів ----------
@@ -240,6 +240,19 @@ async function loadList() {
     $("list-error").textContent = "Не вдалося отримати список файлів. Оновіть сторінку.";
     $("list-error").hidden = false;
   }
+}
+
+// ---------- Статистика ----------
+
+async function loadStats() {
+  try {
+    const stats = await (await api("/files/stats")).json();
+    $("stat-files").textContent = String(stats.files_total);
+    $("stat-kinds").textContent = stats.files_total ? `${stats.images} зобр., ${stats.documents} док.` : "";
+    $("stat-size").textContent = formatBytes(stats.size_total);
+    $("stat-saved").textContent = formatBytes(stats.saved_bytes);
+    $("stats").hidden = false;
+  } catch { /* блок статистики не обов'язковий, тому без повідомлення про помилку */ }
 }
 
 function thumbCell(item) {
@@ -387,6 +400,7 @@ function uploadFile(file) {
       setTimeout(() => job.remove(), 5000);
       state.offset = 0;
       loadList();
+      loadStats();
       return;
     }
     if (xhr.status === 401) { signOut("Сесія завершилась. Увійдіть знову."); return; }
@@ -444,6 +458,7 @@ async function openPanel(id) {
   renderPreview(item);
   renderVariants(item);
   renderMeta(item);
+  resetShare();
   $("panel").hidden = false;
   $("panel-close").focus();
 }
@@ -524,6 +539,40 @@ function renderMeta(item) {
   meta.append(el("dt", { text: "SHA-256" }), el("dd", {}, el("span", { class: "hash", text: item.sha256 }), " ", copy));
 }
 
+// ---------- Публічне посилання ----------
+
+const untilFmt = new Intl.DateTimeFormat("uk-UA", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+
+function resetShare() {
+  $("share-result").hidden = true;
+  $("share-url").value = "";
+  $("share-create").disabled = false;
+}
+
+async function createShare() {
+  const id = state.selectedId;
+  if (!id) return;
+  const button = $("share-create");
+  button.disabled = true;
+  try {
+    const response = await api(`/files/${id}/share?expires_in=${encodeURIComponent($("share-ttl").value)}`, { method: "POST" });
+    const share = await response.json();
+    if (state.selectedId !== id) return;  // панель вже показує інший файл
+    $("share-url").value = location.origin + share.url;
+    $("share-until").textContent = `Діє до ${untilFmt.format(new Date(share.expires_at))}.`;
+    $("share-result").hidden = false;
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) toast("Не вдалося створити посилання.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function copyShare() {
+  try { await navigator.clipboard.writeText($("share-url").value); toast("Посилання скопійовано."); }
+  catch { $("share-url").select(); toast("Виділено посилання, скопіюйте його вручну."); }
+}
+
 async function download(item, variant) {
   try {
     const response = await api(`/files/${item.id}/download?variant=${variant}`);
@@ -552,7 +601,7 @@ async function deleteSelected() {
     state.returnFocus = null;  // рядка, з якого відкрили панель, більше не буде
     closePanel();
     toast("Файл видалено.");
-    await loadList();
+    await Promise.all([loadList(), loadStats()]);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 401)) toast("Не вдалося видалити файл.");
   } finally {
@@ -582,6 +631,8 @@ function bind() {
   $("delete").addEventListener("click", () => { $("delete").hidden = true; $("confirm").hidden = false; $("cancel-delete").focus(); });
   $("cancel-delete").addEventListener("click", () => { $("confirm").hidden = true; $("delete").hidden = false; });
   $("confirm-delete").addEventListener("click", deleteSelected);
+  $("share-create").addEventListener("click", createShare);
+  $("share-copy").addEventListener("click", copyShare);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("panel").hidden) closePanel(); });
   setupDropzone();
 }
