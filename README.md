@@ -152,7 +152,7 @@ app/
   services/        validation.py, images.py, storage.py
 tests/             automated tests (pytest)
 scripts/           demo.py (demo client), benchmark.py (timings)
-docs/              diagrams (Mermaid sources and images), screenshots, demo output
+docs/              diagrams (Mermaid sources and images), screenshots, demo output, appendices to the paper
 ```
 
 ## Documentation
@@ -160,6 +160,7 @@ docs/              diagrams (Mermaid sources and images), screenshots, demo outp
 - Interactive API documentation: `/docs` (Swagger UI), machine-readable schema: `/openapi.json`.
 - Every module, class and function has a docstring (in Ukrainian).
 - Architecture diagrams: [`docs/images`](docs/images), Mermaid sources: [`docs/diagrams`](docs/diagrams).
+- Appendices to the coursework paper (run instructions, file overview, commit history, code excerpts): [`docs/appendices.pdf`](docs/appendices.pdf) ([Word version](docs/appendices.docx)).
 - Scripts: `scripts/demo.py` (end-to-end scenario) and `scripts/benchmark.py` (upload timings).
 
 ## Commit conventions
