@@ -3,14 +3,14 @@ flowchart TB
   subgraph APP["Серверний застосунок (FastAPI)"]
     direction TB
     MW["Проміжні шари: UploadBodyLimitMiddleware (підрахунок байтів тіла),<br/>guard_and_harden (Content-Length, заголовок nosniff)"]
-    RT["Маршрути: auth.py (реєстрація, вхід)<br/>files.py (завантаження, список, скачування, видалення)"]
+    RT["Маршрути: auth.py (реєстрація, вхід)<br/>files.py (файли, кошик, вибране, масові дії, ZIP)<br/>albums.py (альбоми), public.py (галерея за токеном)"]
     DEP["deps.py: поточний користувач (JWT), сесія БД"]
-    SV["Сервіси: validation.py (сигнатура, ім'я)<br/>images.py (Pillow: копії, мініатюри)<br/>storage.py (потокове читання, запис на диск)"]
+    SV["Сервіси: validation.py (сигнатура, ім'я)<br/>images.py (Pillow: копії, мініатюри)<br/>storage.py (потокове читання, запис на диск)<br/>archive.py (ZIP), trash.py (кошик)"]
     MW --> RT
     RT --> DEP
     RT --> SV
   end
-  DB[("SQLite<br/>users, files")]
+  DB[("SQLite<br/>users, files, albums, album_files")]
   FS[("Файлова система<br/>data/storage/‹user_id›/")]
   C -- "HTTP, JSON, multipart/form-data" --> MW
   DEP -- "SQLAlchemy ORM" --> DB
