@@ -24,13 +24,14 @@ Written in Python with FastAPI. It provides a REST API for authenticated users: 
 
 ## Screenshots
 
-The web interface (`/app/`): uploaded files with thumbnails; the two red rows are a file whose content
-does not match its extension (415) and a file over the size limit, rejected before upload:
+The web interface (`/app/`): the statistics cards (files, space used, bytes saved by optimization) and the
+table of uploaded files with thumbnails. The [search and filter](docs/images/ui-filter.png) screenshot shows how
+a file whose content does not match its extension (415) and a file over the size limit are rejected:
 
 ![File list in the web interface](docs/images/ui-list-light.png)
 
 The details panel: each variant's bar is proportional to its size in bytes. The optimized copy of this
-7.3 MB photo is 348 KB, the thumbnail 13 KB:
+3200×2100 image is 28.8 KB against 170.8 KB for the original, the thumbnail 3.2 KB:
 
 ![Details panel with image variants](docs/images/ui-panel-light.png)
 
