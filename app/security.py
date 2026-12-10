@@ -72,3 +72,31 @@ def decode_access_token(token: str, settings: Settings) -> int:
         options={"require": ["sub", "exp"]},
     )
     return int(payload["sub"])
+
+
+SHARE_TOKEN_TYPE = "share"
+
+
+def create_share_token(file_id: str, settings: Settings, ttl_seconds: int, now: datetime | None = None) -> str:
+    """Створює підписане посилання на один файл: поля fid, typ, iat та exp. Поля sub немає навмисно."""
+    now = now or datetime.now(timezone.utc)
+    payload = {
+        "fid": file_id,
+        "typ": SHARE_TOKEN_TYPE,
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(seconds=ttl_seconds)).timestamp()),
+    }
+    return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
+
+
+def decode_share_token(token: str, settings: Settings) -> str:
+    """Повертає id файлу або кидає ``jwt.PyJWTError`` / ``ValueError`` (чужий тип токена теж помилка)."""
+    payload = jwt.decode(
+        token,
+        settings.secret_key,
+        algorithms=[settings.algorithm],
+        options={"require": ["fid", "exp", "typ"]},
+    )
+    if payload["typ"] != SHARE_TOKEN_TYPE or not isinstance(payload["fid"], str):
+        raise ValueError("not a share token")
+    return payload["fid"]

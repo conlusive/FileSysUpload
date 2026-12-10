@@ -64,3 +64,17 @@ class FileList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class ShareOut(BaseModel):
+    url: str = Field(description="Відносний шлях публічного посилання")
+    expires_at: datetime
+    expires_in: int = Field(description="Час життя посилання, секунд")
+
+
+class StatsOut(BaseModel):
+    files_total: int
+    images: int
+    documents: int
+    size_total: int = Field(description="Сумарний розмір оригіналів, байт")
+    saved_bytes: int = Field(description="Скільки байт заощаджено оптимізованими копіями порівняно з оригіналами")

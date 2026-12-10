@@ -161,6 +161,17 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .job-bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 .job.is-error .job-bar, .job.is-done .job-bar { display: none; }
 
+/* Статистика сховища */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1.25rem; }
+.stat {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel);
+  padding: .8rem 1rem; display: grid; gap: .1rem;
+}
+.stat-value { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat-label { color: var(--muted); font-size: .875rem; }
+.stat-note { color: var(--muted); font-size: .8125rem; }
+.stat-note:empty { display: none; }
+
 /* Панель інструментів */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin: 1.75rem 0 .75rem; }
 .search { position: relative; flex: 1 1 16rem; max-width: 22rem; }
@@ -252,6 +263,17 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .hash { font-family: var(--mono); font-size: .8125rem; }
 .copy { font: inherit; font-size: .8125rem; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 
+/* Публічне посилання */
+.share-hint { margin: 0 0 .7rem; font-size: .875rem; color: var(--muted); }
+.share-form { display: flex; gap: .5rem; }
+select {
+  font: inherit; color: inherit; flex: 1; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); padding: .5rem .6rem;
+}
+.share-result { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin-top: .7rem; }
+.share-result input { font-family: var(--mono); font-size: .8125rem; }
+.share-until { grid-column: 1 / -1; margin: 0; font-size: .8125rem; color: var(--muted); }
+
 .danger-zone { border-top: 1px solid var(--line); padding-top: 1rem; }
 .confirm { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .confirm p { margin: 0 0 .25rem; flex-basis: 100%; font-size: .9375rem; }
@@ -263,6 +285,9 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 }
 
 @media (max-width: 720px) {
+  .stats { grid-template-columns: 1fr; gap: .5rem; }
+  .stat { grid-template-columns: auto 1fr; align-items: baseline; gap: .1rem .6rem; }
+  .stat-note { grid-column: 2; }
   .col-dims, .col-date, .col-type { display: none; }
   .topbar-nav a { display: none; }
   .count { margin-left: 0; flex-basis: 100%; }

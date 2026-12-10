@@ -14,7 +14,7 @@ from app.config import Settings
 from app.database import Base, make_engine, make_session_factory
 from app.errors import too_large
 from app.middleware import UploadBodyLimitMiddleware
-from app.routers import auth, files
+from app.routers import auth, files, public
 from app.services.storage import FileStorage
 
 logger = logging.getLogger("app")
@@ -79,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(files.router)
+    app.include_router(public.router)
     # Вебінтерфейс віддає той самий сервер, тому окремий CORS не потрібен.
     app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app

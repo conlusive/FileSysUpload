@@ -65,6 +65,12 @@
       <ul class="queue" id="queue" aria-label="Черга завантажень"></ul>
       <p class="visually-hidden" id="upload-status" role="status"></p>
 
+      <section class="stats" id="stats" aria-label="Статистика сховища" hidden>
+        <div class="stat"><span class="stat-value" id="stat-files">0</span><span class="stat-label">файлів</span><span class="stat-note" id="stat-kinds"></span></div>
+        <div class="stat"><span class="stat-value" id="stat-size">0 Б</span><span class="stat-label">зайнято місця</span></div>
+        <div class="stat"><span class="stat-value" id="stat-saved">0 Б</span><span class="stat-label">заощаджено оптимізацією</span></div>
+      </section>
+
       <div class="toolbar">
         <div class="search">
           <label for="search" class="visually-hidden">Пошук за назвою</label>
@@ -118,6 +124,26 @@
         <section id="variants-block" aria-labelledby="variants-title">
           <h3 id="variants-title">Варіанти</h3>
           <ul class="variants" id="variants"></ul>
+        </section>
+
+        <section id="share-block" aria-labelledby="share-title">
+          <h3 id="share-title">Публічне посилання</h3>
+          <p class="share-hint">Будь-хто з посиланням зможе відкрити файл без входу. Після видалення файлу посилання перестає діяти.</p>
+          <div class="share-form">
+            <label for="share-ttl" class="visually-hidden">Термін дії посилання</label>
+            <select id="share-ttl">
+              <option value="3600">1 година</option>
+              <option value="86400">24 години</option>
+              <option value="604800">7 діб</option>
+            </select>
+            <button type="button" class="btn btn-quiet" id="share-create">Створити</button>
+          </div>
+          <div class="share-result" id="share-result" hidden>
+            <label for="share-url" class="visually-hidden">Посилання</label>
+            <input id="share-url" type="text" readonly>
+            <button type="button" class="btn btn-quiet" id="share-copy">Копіювати</button>
+            <p class="share-until" id="share-until"></p>
+          </div>
         </section>
 
         <section aria-labelledby="meta-title">
