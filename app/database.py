@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -34,3 +34,25 @@ def make_engine(database_url: str) -> Engine:
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+# Стовпці, додані після першого випуску: create_all не змінює вже наявних таблиць, тому їх дописуємо самі.
+_ADDED_COLUMNS = {
+    "files": {
+        "favorite": "BOOLEAN NOT NULL DEFAULT 0",
+        "deleted_at": "DATETIME",
+    },
+}
+
+
+def upgrade_schema(engine: Engine) -> None:
+    """Додає до старої бази нові стовпці, щоб застосунок працював із файлом БД попередньої версії."""
+    inspector = inspect(engine)
+    with engine.begin() as connection:
+        for table, columns in _ADDED_COLUMNS.items():
+            if not inspector.has_table(table):
+                continue
+            present = {column["name"] for column in inspector.get_columns(table)}
+            for name, ddl in columns.items():
+                if name not in present:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))

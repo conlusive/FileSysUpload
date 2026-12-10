@@ -23,6 +23,7 @@ class Settings:
     optimized_max_side: int = 1600                 # довша сторона «оптимізованої» копії
     thumbnail_max_side: int = 256                  # довша сторона мініатюри
     jpeg_quality: int = 85
+    trash_retention_days: int = 30                 # скільки днів файл лежить у кошику перед остаточним видаленням
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -38,6 +39,7 @@ class Settings:
             optimized_max_side=int(env("OPTIMIZED_MAX_SIDE", "1600")),
             thumbnail_max_side=int(env("THUMBNAIL_MAX_SIDE", "256")),
             jpeg_quality=int(env("JPEG_QUALITY", "85")),
+            trash_retention_days=int(env("TRASH_RETENTION_DAYS", "30")),
         )
 
     @property
