@@ -8,8 +8,8 @@
 
 - **ПІБ**: Козопас Ярослав Вікторович
 - **Група**: ФеІ-24
-- **Керівник**: асист. Цудзенко Ю.
-- **Дата виконання**: грудень 2026
+- **Керівник**: Цудзенко Ю., асистент кафедри системного проектування
+- **Дата виконання**: 13.12.2026
 
 Курсова робота «Розробка серверного застосунку для завантаження та обробки файлів (file upload)».
 Львівський національний університет імені Івана Франка, факультет електроніки та комп'ютерних технологій,
@@ -149,7 +149,7 @@ pytest --cov=app --cov-report=term-missing
 статистики й оновлення схеми, 6 для вебінтерфейсу та 30 модульних. Покриття коду 98 % з урахуванням гілок.
 Кожен тест працює з новою базою й окремим каталогом файлів.
 
-![Звіт покриття](docs/images/coverage-report.png)
+![Звіт покриття](screenshots/coverage-report.png)
 
 ### 7. Консольна демонстрація
 
@@ -324,37 +324,39 @@ curl -H "Authorization: Bearer $TOKEN" -F "file=@photo.jpg" http://127.0.0.1:800
 
 ## 📷 Приклади / скриншоти
 
+Усі зображення лежать у папці [`screenshots/`](screenshots/).
+
 Головний екран:
 
-![Головний екран](docs/images/ui-list.jpg)
+![Головний екран](screenshots/ui-list.jpg)
 
 Вибрано кілька фото, внизу панель дій:
 
-![Масові дії](docs/images/ui-selection.jpg)
+![Масові дії](screenshots/ui-selection.jpg)
 
 Створення альбому:
 
-![Діалог альбому](docs/images/ui-album-dialog.jpg)
+![Діалог альбому](screenshots/ui-album-dialog.jpg)
 
 Публічна галерея та перегляд на весь екран:
 
-![Публічний альбом](docs/images/ui-public-album.jpg)
+![Публічний альбом](screenshots/ui-public-album.jpg)
 
-![Перегляд на весь екран](docs/images/ui-public-lightbox.jpg)
+![Перегляд на весь екран](screenshots/ui-public-lightbox.jpg)
 
 Панель файлу з варіантами зображення:
 
-![Панель файлу](docs/images/ui-panel.jpg)
+![Панель файлу](screenshots/ui-panel.jpg)
 
-Інші екрани: [альбоми](docs/images/ui-albums.jpg), [вибране](docs/images/ui-favorites.jpg),
-[кошик](docs/images/ui-trash.jpg), [вхід](docs/images/ui-login.jpg), [вузький екран](docs/images/ui-mobile.jpg),
-[публічний альбом на телефоні](docs/images/ui-public-mobile.jpg).
+Інші екрани: [альбоми](screenshots/ui-albums.jpg), [вибране](screenshots/ui-favorites.jpg),
+[кошик](screenshots/ui-trash.jpg), [вхід](screenshots/ui-login.jpg), [вузький екран](screenshots/ui-mobile.jpg),
+[публічний альбом на телефоні](screenshots/ui-public-mobile.jpg).
 
 Swagger UI:
 
-![Swagger UI](docs/images/swagger-overview.png)
+![Swagger UI](screenshots/swagger-overview.png)
 
-![Завантаження в Swagger UI](docs/images/swagger-upload.png)
+![Завантаження в Swagger UI](screenshots/swagger-upload.png)
 
 Фотографії на знімках взято з Unsplash, авторів наведено в [`docs/PHOTO-CREDITS.md`](docs/PHOTO-CREDITS.md).
 
