@@ -4,11 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Файлове сховище</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232563eb'/%3E%3Cpath d='M4 11l2.5-3 2 2 1.5-2L12 11z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231b1a17'/%3E%3Cpath d='M3 12l3.2-4.2 2.3 2.8 1.7-2.1L13 12z' fill='%23f3f1ec'/%3E%3C/svg%3E">
 </head>
 <body>
   <!-- Значки: один спрайт, далі посилання через <use> -->
@@ -32,9 +31,9 @@
   <!-- Вхід і реєстрація -->
   <main id="auth-view" class="auth" hidden>
     <section class="auth-panel" aria-labelledby="auth-title">
-      <div class="logo-mark" aria-hidden="true"><svg><use href="#i-album"/></svg></div>
-      <h1 id="auth-title">Файлове сховище</h1>
-      <p class="auth-lead">Завантажуйте зображення та PDF, діліться альбомами за посиланням. Сервер перевіряє вміст кожного файлу, а для зображень готує оптимізовану копію й мініатюру.</p>
+      <p class="wordmark">Сховище</p>
+      <h1 id="auth-title">Ваші фото і документи в одному місці</h1>
+      <p class="auth-lead">Завантажуйте зображення та PDF, збирайте фото в альбоми й ділитеся ними за одним посиланням. Сервер перевіряє вміст кожного файлу, а для зображень готує оптимізовану копію й мініатюру.</p>
 
       <div class="tabs" role="group" aria-label="Режим">
         <button type="button" id="tab-login" aria-pressed="true" data-mode="login">Вхід</button>
@@ -55,59 +54,44 @@
       </form>
       <p class="auth-foot">Для перевірки API напряму є <a href="/docs">інтерактивна документація</a>.</p>
     </section>
+    <figure class="auth-photo">
+      <img src="img/login.jpg" alt="" width="1600" height="1068" decoding="async">
+      <figcaption>Фото: Go Wild, Unsplash</figcaption>
+    </figure>
   </main>
 
   <!-- Робочий екран -->
   <div id="app-view" hidden>
     <header class="topbar">
-      <a class="brand" href="/app/">
-        <span class="brand-mark" aria-hidden="true"><svg><use href="#i-album"/></svg></span>
-        Сховище
-      </a>
+      <a class="brand" href="/app/">Сховище</a>
+      <nav class="nav" id="nav" aria-label="Розділи">
+        <button type="button" data-view="files" aria-current="page"><svg aria-hidden="true"><use href="#i-files"/></svg>Усі файли<span class="nav-count" id="count-files"></span></button>
+        <button type="button" data-view="favorites"><svg aria-hidden="true"><use href="#i-star"/></svg>Вибране<span class="nav-count" id="count-favorites"></span></button>
+        <button type="button" data-view="albums"><svg aria-hidden="true"><use href="#i-album"/></svg>Альбоми<span class="nav-count" id="count-albums"></span></button>
+        <button type="button" data-view="trash"><svg aria-hidden="true"><use href="#i-trash"/></svg>Кошик<span class="nav-count" id="count-trash"></span></button>
+      </nav>
       <div class="search">
         <label for="search" class="visually-hidden">Пошук за назвою</label>
         <svg aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="search" type="search" placeholder="Пошук за назвою" maxlength="100" autocomplete="off">
+        <input id="search" type="search" placeholder="Пошук" maxlength="100" autocomplete="off">
       </div>
-      <nav class="topbar-nav">
+      <input type="file" id="file-input" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" class="visually-hidden">
+      <button type="button" class="btn btn-primary" id="upload-btn"><svg aria-hidden="true"><use href="#i-upload"/></svg>Завантажити</button>
+      <div class="account">
         <a href="/docs" target="_blank" rel="noopener">API</a>
         <span class="user" id="user-name"></span>
-        <button type="button" class="btn btn-quiet" id="logout">Вийти</button>
-      </nav>
+        <button type="button" class="link-btn" id="logout">Вийти</button>
+      </div>
     </header>
 
     <div class="shell">
-      <aside class="sidebar">
-        <input type="file" id="file-input" multiple accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" class="visually-hidden">
-        <button type="button" class="btn btn-primary btn-block" id="upload-btn">
-          <svg aria-hidden="true"><use href="#i-upload"/></svg> Завантажити
-        </button>
-        <p class="limits" id="limits-note">JPEG, PNG, GIF, WebP або PDF.</p>
-
-        <nav class="nav" id="nav" aria-label="Розділи">
-          <button type="button" data-view="files" aria-current="page"><svg aria-hidden="true"><use href="#i-files"/></svg>Усі файли<span class="nav-count" id="count-files"></span></button>
-          <button type="button" data-view="favorites"><svg aria-hidden="true"><use href="#i-star"/></svg>Вибране<span class="nav-count" id="count-favorites"></span></button>
-          <button type="button" data-view="albums"><svg aria-hidden="true"><use href="#i-album"/></svg>Альбоми<span class="nav-count" id="count-albums"></span></button>
-          <button type="button" data-view="trash"><svg aria-hidden="true"><use href="#i-trash"/></svg>Кошик<span class="nav-count" id="count-trash"></span></button>
-        </nav>
-
-        <section class="storage" id="stats" aria-label="Статистика сховища" hidden>
-          <h2>Сховище</h2>
-          <dl>
-            <div><dt>Файлів</dt><dd id="stat-files">0</dd></div>
-            <div><dt>Зайнято</dt><dd id="stat-size">0 Б</dd></div>
-            <div><dt>Заощаджено оптимізацією</dt><dd id="stat-saved">0 Б</dd></div>
-          </dl>
-        </section>
-      </aside>
-
       <main class="content">
         <div class="drop-overlay" id="dropzone" hidden><div><svg aria-hidden="true"><use href="#i-upload"/></svg>Відпустіть, щоб завантажити</div></div>
         <ul class="queue" id="queue" aria-label="Черга завантажень"></ul>
         <p class="visually-hidden" id="upload-status" role="status"></p>
 
         <div class="head">
-          <div>
+          <div class="head-title">
             <h1 id="view-title">Усі файли</h1>
             <p class="count" id="count" aria-live="polite"></p>
           </div>
@@ -123,6 +107,14 @@
             </div>
           </div>
         </div>
+        <section class="storage" id="stats" aria-label="Статистика сховища" hidden>
+          <dl>
+            <div><dt>Файлів</dt><dd id="stat-files">0</dd></div>
+            <div><dt>Зайнято</dt><dd id="stat-size">0 Б</dd></div>
+            <div><dt>Заощаджено оптимізацією</dt><dd id="stat-saved">0 Б</dd></div>
+          </dl>
+          <p class="limits" id="limits-note">JPEG, PNG, GIF, WebP або PDF.</p>
+        </section>
         <p class="notice" id="trash-note" hidden></p>
 
         <section id="files-view">

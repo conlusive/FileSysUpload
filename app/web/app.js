@@ -32,6 +32,7 @@ const state = {
   uploads: new Set(),     // XHR завантажень, що ще тривають; скасовуються при виході
   returnFocus: null,      // елемент, на який повертається фокус після закриття панелі
   albumFileIds: [],       // файли, з яких створюється альбом
+  coverUrls: [],          // object URL обкладинок альбомів
 };
 
 const $ = (id) => document.getElementById(id);
@@ -213,6 +214,7 @@ function signOut(message) {
   closeAlbumDialog();
   clearSelection();
   releaseThumbs(new Set());
+  releaseCovers();
   showAuth(message);
 }
 
@@ -271,6 +273,48 @@ function applyLayout() {
   for (const button of $("layout").querySelectorAll("button")) {
     button.setAttribute("aria-pressed", String(button.dataset.layout === state.layout));
   }
+  if (grid) layoutGrid(true);
+}
+
+// Ряди однакової висоти, як у галереях фото: ширина плитки пропорційна кадру, ряд розтягується на всю ширину.
+const GAP = 6;
+let gridWidth = 0;
+
+function ratioOf(item) {
+  if (item.kind === "document" || !item.width || !item.height) return 0.8;
+  return Math.min(2.4, Math.max(0.55, item.width / item.height));
+}
+
+function layoutGrid(force = false) {
+  const grid = $("grid");
+  if (grid.hidden) return;
+  const width = Math.floor(grid.clientWidth);
+  if (!width || (!force && width === gridWidth)) return;
+  gridWidth = width;
+  const target = width < 560 ? 130 : 190;
+  const cards = [...grid.querySelectorAll(".card")];
+  let row = [];
+  let sum = 0;
+  const flush = (last) => {
+    let height = (width - GAP * (row.length - 1)) / sum;
+    if (last && height > target * 1.3) height = target;     // неповний останній ряд не розтягуємо
+    let used = 0;
+    row.forEach((entry, i) => {
+      // Останній у ряду забирає залишок від округлення, щоб правий край був рівним.
+      const w = !last && i === row.length - 1 ? width - used : Math.floor(entry.ratio * height);
+      used += w + GAP;
+      entry.card.style.width = `${w}px`;
+      entry.card.style.height = `${Math.round(height)}px`;
+    });
+    row = []; sum = 0;
+  };
+  for (const card of cards) {
+    const ratio = Number(card.dataset.ratio) || 1;
+    row.push({ card, ratio });
+    sum += ratio;
+    if ((width - GAP * (row.length - 1)) / sum <= target) flush(false);
+  }
+  if (row.length) flush(true);
 }
 
 function renderSkeleton() {
@@ -363,7 +407,8 @@ function renderList() {
     const open = () => openPanel(item.id);
     const selected = state.selection.has(item.id);
 
-    const card = el("li", { class: "card", "data-id": item.id });
+    const card = el("li", { class: item.kind === "document" ? "card is-doc" : "card", "data-id": item.id });
+    card.dataset.ratio = String(ratioOf(item));
     card.classList.toggle("is-selected", selected);
     card.append(
       el("button", { type: "button", class: "card-open", "aria-label": `Відкрити ${item.original_name}`, onclick: open },
@@ -411,6 +456,7 @@ function renderList() {
   $("page-info").textContent = `${from}–${to} з ${state.total}`;
   $("prev").disabled = state.offset === 0;
   $("next").disabled = to >= state.total;
+  layoutGrid(true);
   updateSelectionBar();
 }
 
@@ -838,7 +884,29 @@ async function refreshAlbumCount() {
   } catch { return []; }
 }
 
+function releaseCovers() {
+  for (const url of state.coverUrls) URL.revokeObjectURL(url);
+  state.coverUrls = [];
+}
+
+function albumCover(album) {
+  const ids = album.cover_ids || [];
+  const cover = el("div", { class: ids.length ? `album-cover n${ids.length}` : "album-cover is-empty", "aria-hidden": "true" });
+  if (!ids.length) { cover.textContent = "Без зображень"; return cover; }
+  for (const id of ids) {
+    const img = el("img", { alt: "", loading: "lazy" });
+    cover.append(img);
+    fetchBlobUrl(`/files/${id}/download?variant=thumbnail`).then((url) => {
+      if (!img.isConnected) { URL.revokeObjectURL(url); return; }
+      state.coverUrls.push(url);
+      img.src = url;
+    }).catch(() => { /* обкладинка не критична */ });
+  }
+  return cover;
+}
+
 async function loadAlbums() {
+  releaseCovers();
   const list = $("albums");
   $("count").textContent = "";
   const albums = await refreshAlbumCount();
@@ -862,8 +930,8 @@ async function loadAlbums() {
         el("a", { class: "btn btn-quiet", href: url, target: "_blank", rel: "noopener" }, icon("external"), "Відкрити"));
     }
     actions.append(el("button", { type: "button", class: "btn btn-quiet", onclick: () => revokeAlbum(album) }, icon("close"), album.expired ? "Прибрати" : "Скасувати посилання"));
-    const card = el("li", { class: "album" }, el("div", { class: "album-ico" }, icon("album")),
-      el("div", {}, el("div", { class: "album-title", text: album.title, title: album.title }), sub), actions);
+    const card = el("li", { class: "album" }, albumCover(album),
+      el("div", { class: "album-body" }, el("div", { class: "album-title", text: album.title, title: album.title }), sub, actions));
     card.classList.toggle("is-expired", album.expired);
     list.append(card);
   }
@@ -891,6 +959,7 @@ async function loadLimits() {
 }
 
 function bind() {
+  new ResizeObserver(() => layoutGrid()).observe($("grid"));
   for (const tab of document.querySelectorAll(".tabs button")) tab.addEventListener("click", () => setMode(tab.dataset.mode));
   $("auth-form").addEventListener("submit", onAuthSubmit);
   $("logout").addEventListener("click", () => signOut());
