@@ -34,6 +34,41 @@ function showMessage(title, text) {
   $("share-album").hidden = true;
 }
 
+// Ряди однакової висоти за пропорціями кадрів, як у застосунку.
+const GAP = 6;
+let galleryWidth = 0;
+
+function layoutGallery(force = false) {
+  const gallery = $("gallery");
+  const width = Math.floor(gallery.clientWidth);
+  if (!width || (!force && width === galleryWidth)) return;
+  galleryWidth = width;
+  const target = width < 560 ? 130 : 200;
+  const tiles = [...gallery.children];
+  let row = [];
+  let sum = 0;
+  const flush = (last) => {
+    let height = (width - GAP * (row.length - 1)) / sum;
+    if (last && height > target * 1.3) height = target;     // неповний останній ряд не розтягуємо
+    let used = 0;
+    row.forEach((entry, i) => {
+      // Останній у ряду забирає залишок від округлення, щоб правий край був рівним.
+      const w = !last && i === row.length - 1 ? width - used : Math.floor(entry.ratio * height);
+      used += w + GAP;
+      entry.li.style.width = `${w}px`;
+      entry.li.style.height = `${Math.round(height)}px`;
+    });
+    row = []; sum = 0;
+  };
+  for (const li of tiles) {
+    const ratio = Number(li.dataset.ratio) || 1;
+    row.push({ li, ratio });
+    sum += ratio;
+    if ((width - GAP * (row.length - 1)) / sum <= target) flush(false);
+  }
+  if (row.length) flush(true);
+}
+
 function render(album) {
   document.title = `${album.title} · Альбом`;
   $("share-name").textContent = album.title;
@@ -47,6 +82,8 @@ function render(album) {
   gallery.replaceChildren();
   items.forEach((item, index) => {
     const li = document.createElement("li");
+    const known = item.kind === "image" && item.width && item.height;
+    li.dataset.ratio = String(known ? Math.min(2.4, Math.max(0.55, item.width / item.height)) : 0.8);
     if (item.kind === "image") {
       const button = document.createElement("button");
       button.type = "button";
@@ -62,6 +99,7 @@ function render(album) {
       li.append(button);
     } else {
       const link = document.createElement("a");
+      li.classList.add("is-doc");
       link.className = "tile-doc";
       link.href = item.preview_url;
       link.target = "_blank";
@@ -82,6 +120,7 @@ function render(album) {
   if (!n) { showMessage("Альбом порожній", "Власник прибрав усі файли з цього альбому."); return; }
   $("share-state").hidden = true;
   $("share-album").hidden = false;
+  layoutGallery(true);
 }
 
 // ---------- Перегляд на весь екран ----------
@@ -120,6 +159,7 @@ function step(delta) {
   showCurrent();
 }
 
+new ResizeObserver(() => layoutGallery()).observe($("gallery"));
 $("lb-close").addEventListener("click", closeLightbox);
 $("lb-prev").addEventListener("click", () => step(-1));
 $("lb-next").addEventListener("click", () => step(1));
