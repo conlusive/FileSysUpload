@@ -49,6 +49,15 @@ def test_create_album_returns_page_url_and_expiry(client, auth, two_photos):
     assert timedelta(minutes=59) < expires - datetime.now(timezone.utc) <= timedelta(hours=1)
 
 
+def test_album_list_returns_cover_ids_of_visible_images_only(client, auth, two_photos):
+    first, second, *_ = two_photos
+    doc = _file(client, auth, "note.pdf", pdf_bytes())[0]
+    _album(client, auth, [doc["id"], first["id"], second["id"]])
+    assert client.get("/albums", headers=auth).json()[0]["cover_ids"] == [first["id"], second["id"]]
+    client.post("/files/bulk", json={"action": "trash", "ids": [first["id"]]}, headers=auth)
+    assert client.get("/albums", headers=auth).json()[0]["cover_ids"] == [second["id"]]
+
+
 def test_create_album_removes_duplicate_ids_and_trims_title(client, auth, two_photos):
     first, *_ = two_photos
     body = _album(client, auth, [first["id"], first["id"]], title="  Мій альбом  ").json()
