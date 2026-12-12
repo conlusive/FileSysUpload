@@ -16,10 +16,10 @@ from app.schemas import AlbumCreate, AlbumOut
 router = APIRouter(prefix="/albums", tags=["albums"])
 
 
-def album_out(album: Album, file_count: int) -> AlbumOut:
+def album_out(album: Album, file_count: int, cover_ids: list[str] | None = None) -> AlbumOut:
     return AlbumOut(id=album.id, title=album.title, url=f"/s/{album.token}", created_at=album.created_at,
                     expires_at=album.expires_at, expired=album.expires_at <= datetime.now(timezone.utc),
-                    file_count=file_count)
+                    file_count=file_count, cover_ids=cover_ids or [])
 
 
 def visible_count(db: Session, album_id: int) -> int:
@@ -28,6 +28,15 @@ def visible_count(db: Session, album_id: int) -> int:
         select(func.count()).select_from(AlbumFile).join(StoredFile, StoredFile.id == AlbumFile.file_id)
         .where(AlbumFile.album_id == album_id, StoredFile.deleted_at.is_(None))
     ) or 0
+
+
+def cover_ids(db: Session, album_id: int, limit: int = 4) -> list[str]:
+    """Перші зображення альбому (до чотирьох), з яких інтерфейс складає обкладинку."""
+    return list(db.scalars(
+        select(StoredFile.id).join(AlbumFile, StoredFile.id == AlbumFile.file_id)
+        .where(AlbumFile.album_id == album_id, StoredFile.deleted_at.is_(None), StoredFile.kind == "image")
+        .order_by(AlbumFile.position).limit(limit)
+    ))
 
 
 @router.post("", response_model=AlbumOut, status_code=status.HTTP_201_CREATED)
@@ -41,14 +50,14 @@ def create_album(body: AlbumCreate, user: User = Depends(get_current_user), db: 
     db.flush()
     db.add_all(AlbumFile(album_id=album.id, file_id=r.id, position=i) for i, r in enumerate(records))
     db.commit()
-    return album_out(album, len(records))
+    return album_out(album, len(records), cover_ids(db, album.id))
 
 
 @router.get("", response_model=list[AlbumOut])
 def list_albums(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> list[AlbumOut]:
     """Власні альбоми (нові першими), у тому числі прострочені, щоб їх можна було прибрати."""
     albums = db.scalars(select(Album).where(Album.owner_id == user.id).order_by(Album.created_at.desc(), Album.id.desc()))
-    return [album_out(a, visible_count(db, a.id)) for a in albums]
+    return [album_out(a, visible_count(db, a.id), cover_ids(db, a.id)) for a in albums]
 
 
 @router.delete("/{album_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -125,6 +125,7 @@ class AlbumOut(BaseModel):
     expires_at: datetime
     expired: bool
     file_count: int
+    cover_ids: list[str] = Field(default_factory=list, description="Ідентифікатори перших зображень для обкладинки")
 
 
 class PublicItem(BaseModel):
