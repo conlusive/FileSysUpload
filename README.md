@@ -92,8 +92,8 @@ pip install -r requirements.txt
 
 ### 4. Створення `.env` файлу
 
-Приклад лежить у `.env.example`. Без `.env` працюють значення за замовчуванням, але для реального використання
-`SECRET_KEY` треба змінити.
+Приклад лежить у `.env.example`, його треба скопіювати в `.env` (`cp .env.example .env`). Без `.env` працюють
+значення за замовчуванням, але для реального використання `SECRET_KEY` треба змінити.
 
 ```
 SECRET_KEY=довгий-випадковий-рядок-не-менше-32-символів
@@ -111,8 +111,10 @@ TRASH_RETENTION_DAYS=30
 ### 5. Запуск
 
 ```bash
-uvicorn app.asgi:app --reload
+uvicorn app.asgi:app --reload --env-file .env
 ```
+
+Сам застосунок читає лише змінні середовища, тому файл `.env` передається параметром `--env-file`.
 
 Вебінтерфейс: <http://127.0.0.1:8000/app/>, документація API: <http://127.0.0.1:8000/docs>.
 Тести: `pip install -r requirements-dev.txt`, потім `pytest --cov=app`.
@@ -149,7 +151,8 @@ uvicorn app.asgi:app --reload
 ```json
 {
   "access_token": "jwt_token_here",
-  "token_type": "bearer"
+  "token_type": "bearer",
+  "expires_in": 3600
 }
 ```
 
