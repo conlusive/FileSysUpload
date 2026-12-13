@@ -11,6 +11,7 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.database import SQLITE_MAX_INT
 from app.deps import get_current_user, get_db, get_settings, get_storage
 from app.models import StoredFile, User
 from app.schemas import ArchiveIn, BulkIn, BulkOut, FileList, FileOut, FileUpdate, StatsOut
@@ -67,7 +68,7 @@ def upload_file(
 @router.get("", response_model=FileList)
 def list_files(
     limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=SQLITE_MAX_INT),
     kind: Literal["image", "document"] | None = None,
     q: str | None = Query(None, min_length=1, max_length=100, description="Пошук за частиною імені"),
     favorite: bool | None = Query(None, description="true: лише вибрані"),

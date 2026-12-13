@@ -4,10 +4,11 @@ from __future__ import annotations
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.database import SQLITE_MAX_INT
 from app.deps import get_current_user, get_db
 from app.models import Album, AlbumFile, StoredFile, User
 from app.routers.files import owned_records
@@ -61,7 +62,7 @@ def list_albums(user: User = Depends(get_current_user), db: Session = Depends(ge
 
 
 @router.delete("/{album_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_album(album_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
+def delete_album(album_id: int = Path(ge=1, le=SQLITE_MAX_INT), user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
     """Скасовує посилання: альбом зникає, самі файли лишаються."""
     album = db.get(Album, album_id)
     if album is None or album.owner_id != user.id:

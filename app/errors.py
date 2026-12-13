@@ -16,3 +16,10 @@ def too_large(limit_bytes: int) -> UploadRejected:
         status.HTTP_413_CONTENT_TOO_LARGE,
         f"File is too large. Maximum allowed size is {limit_bytes} bytes.",
     )
+
+
+def body_too_large(limit_bytes: int) -> HTTPException:
+    return HTTPException(
+        status.HTTP_413_CONTENT_TOO_LARGE,
+        f"Request body is too large. Maximum allowed size is {limit_bytes} bytes.",
+    )

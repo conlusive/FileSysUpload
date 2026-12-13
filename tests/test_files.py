@@ -374,3 +374,13 @@ def test_filenames_with_unicode_roundtrip(client, auth):
     assert meta["original_name"] == "звіт №1.pdf"
     response = client.get(f"/files/{meta['id']}/download", headers=auth)
     assert "filename*=utf-8''" in response.headers["content-disposition"]
+
+
+def test_oversized_body_is_rejected_on_other_routes(client):
+    padded = {"username": "carol", "password": "correct-horse-battery", "pad": "A" * (100 * 1024)}
+    assert client.post("/auth/register", json=padded).status_code == 413
+    assert client.post("/auth/login", data={"username": "carol", "password": "A" * (100 * 1024)}).status_code == 413
+
+
+def test_huge_offset_is_422(client, auth):
+    assert client.get(f"/files?offset={10**25}", headers=auth).status_code == 422

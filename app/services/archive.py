@@ -15,16 +15,16 @@ CHUNK = 1024 * 1024
 
 def unique_names(names: list[str]) -> list[str]:
     """Робить імена всередині архіву унікальними: photo.jpg, photo (2).jpg, ..."""
-    seen: dict[str, int] = {}
+    used: set[str] = set()
     result = []
     for name in names:
-        count = seen.get(name, 0) + 1
-        seen[name] = count
-        if count == 1:
-            result.append(name)
-        else:
-            path = PurePath(name)
-            result.append(f"{path.stem} ({count}){path.suffix}")
+        path = PurePath(name)
+        candidate, number = name, 1
+        while candidate in used:  # «photo (2).jpg» може вже бути іменем іншого файлу
+            number += 1
+            candidate = f"{path.stem} ({number}){path.suffix}"
+        used.add(candidate)
+        result.append(candidate)
     return result
 
 

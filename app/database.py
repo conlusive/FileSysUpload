@@ -7,6 +7,8 @@ from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+SQLITE_MAX_INT = 2**63 - 1  # більші числа з запиту SQLite не приймає
+
 
 class Base(DeclarativeBase):
     """Базовий клас для всіх ORM-моделей."""

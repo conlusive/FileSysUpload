@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -20,6 +22,7 @@ from app.services.storage import FileStorage
 logger = logging.getLogger("app")
 
 MULTIPART_OVERHEAD = 64 * 1024  # запас на межі multipart і службові поля
+MAX_OTHER_BODY_BYTES = 64 * 1024  # тіло будь-якого запиту, крім завантаження файлу
 WEB_DIR = Path(__file__).parent / "web"  # статичний вебінтерфейс (HTML, CSS, JS)
 
 
@@ -27,7 +30,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     """Створює та налаштовує застосунок. Параметр дозволяє підставляти налаштування в тестах."""
     settings = settings or Settings.from_env()
     if settings.uses_default_secret:
-        logger.warning("SECRET_KEY is not set: using an insecure development default.")
+        # Типовий ключ лежить у відкритому репозиторії, тому підписувати ним токени не можна.
+        logger.warning("SECRET_KEY is not set: using a random key, tokens will not survive a restart.")
+        settings = replace(settings, secret_key=secrets.token_urlsafe(48))
 
     engine = make_engine(settings.database_url)
     Base.metadata.create_all(engine)
@@ -55,6 +60,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         UploadBodyLimitMiddleware,
         max_body_bytes=settings.max_upload_bytes + MULTIPART_OVERHEAD,
         max_file_bytes=settings.max_upload_bytes,
+        max_other_bytes=MAX_OTHER_BODY_BYTES,
     )
 
     @app.middleware("http")

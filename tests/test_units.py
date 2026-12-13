@@ -113,3 +113,10 @@ def test_sqlite_parent_directory_is_created(tmp_path):
     assert nested.parent.is_dir()
     engine.dispose()
     assert make_engine("sqlite:///:memory:") is not None
+
+
+def test_archive_names_stay_unique_when_suffix_is_taken():
+    from app.services.archive import unique_names
+
+    names = unique_names(["a.png", "a (2).png", "a.png"])
+    assert names == ["a.png", "a (2).png", "a (3).png"]

@@ -251,3 +251,7 @@ def test_owner_archive_rejects_foreign_and_unauthenticated(client, auth, auth_bo
     assert client.post("/files/archive", json={"ids": [first["id"]]}, headers=auth_bob).status_code == 404
     assert client.post("/files/archive", json={"ids": [first["id"]]}).status_code == 401
     assert client.post("/files/archive", json={"ids": []}, headers=auth).status_code == 422
+
+
+def test_huge_album_id_is_422(client, auth):
+    assert client.delete(f"/albums/{10**25}", headers=auth).status_code == 422

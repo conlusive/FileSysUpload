@@ -7,10 +7,12 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 import pytest
+from fastapi.testclient import TestClient
 
-from app.config import Settings
+from app.config import DEFAULT_SECRET, Settings
+from app.main import create_app
 from app.security import create_access_token
-from tests.conftest import PASSWORD, login_headers, register
+from tests.conftest import PASSWORD, login_headers, make_settings, register
 
 
 def test_health(client):
@@ -115,3 +117,13 @@ def test_token_without_exp_or_unknown_user_rejected(client, settings: Settings):
 def test_login_helper_roundtrip(client):
     register(client, "carol")
     assert "Authorization" in login_headers(client, "carol")
+
+
+def test_token_signed_with_public_default_secret_is_rejected(tmp_path):
+    app = create_app(make_settings(tmp_path, secret_key=DEFAULT_SECRET))
+    with TestClient(app) as client:
+        register(client)
+        forged = jwt.encode({"sub": "1", "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
+                            DEFAULT_SECRET, algorithm="HS256")
+        assert client.get("/files", headers={"Authorization": f"Bearer {forged}"}).status_code == 401
+        assert client.get("/files", headers=login_headers(client)).status_code == 200
